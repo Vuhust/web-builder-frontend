@@ -1,4 +1,4 @@
-import { createClient, type Client, type InValue } from "@libsql/client";
+import { MongoClient, type Db, type Collection } from "mongodb";
 import fs from "fs";
 import path from "path";
 import type { Data, ComponentData } from "@puckeditor/core";
@@ -6,79 +6,98 @@ import { generateId } from "@/lib/helpers";
 
 export const DEFAULT_SITE_SLUG = "default";
 
-const dataDir = path.join(process.cwd(), "data");
-const localDbFile = path.join(dataDir, "site-builder.sqlite");
+type SiteDoc = {
+  slug: string;
+  name: string;
+  createdAt: string;
+};
 
-let client: Client | null = null;
-let migrated = false;
-let migratePromise: Promise<void> | null = null;
+type PageDoc = {
+  siteSlug: string;
+  slug: string;
+  title: string;
+  menuLabel: string;
+  enabled: boolean;
+  showInNav: boolean;
+  sortOrder: number;
+  parentSlug: string | null;
+  isSection: boolean;
+  isHome: boolean;
+  data: string;
+  updatedAt: string;
+};
 
-function databaseUrl(): string {
-  if (process.env.TURSO_DATABASE_URL) return process.env.TURSO_DATABASE_URL;
-  if (process.env.LIBSQL_URL) return process.env.LIBSQL_URL;
-  if (!fs.existsSync(dataDir)) fs.mkdirSync(dataDir, { recursive: true });
-  // Absolute file URL for local LibSQL
-  return `file:${localDbFile}`;
+type OrderDoc = {
+  id: string;
+  fullName: string;
+  phone: string;
+  provinceCode: string;
+  provinceName: string;
+  wardCode: string;
+  wardName: string;
+  street: string;
+  note: string;
+  lat: number | null;
+  lng: number | null;
+  paymentMethod: string;
+  status: string;
+  createdAt: string;
+};
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __mongoClientPromise: Promise<MongoClient> | undefined;
 }
 
-function getClient(): Client {
-  if (!client) {
-    const url = databaseUrl();
-    const authToken =
-      process.env.TURSO_AUTH_TOKEN || process.env.LIBSQL_AUTH_TOKEN;
-    client = createClient({
-      url,
-      authToken: url.startsWith("file:") ? undefined : authToken,
-    });
+let readyPromise: Promise<Db> | null = null;
+let indexesReady = false;
+
+function mongoUri(): string {
+  const uri = process.env.MONGODB_URI || process.env.MONGO_URI || "";
+  if (!uri) {
+    throw new Error(
+      "Missing MONGODB_URI. Create a free cluster at https://cloud.mongodb.com and set MONGODB_URI in .env.local / Vercel."
+    );
   }
-  return client;
+  return uri;
 }
 
-async function exec(sql: string, args: InValue[] = []) {
-  return getClient().execute({ sql, args });
+function dbNameFromUri(uri: string): string {
+  if (process.env.MONGODB_DB) return process.env.MONGODB_DB;
+  try {
+    const u = new URL(uri);
+    const name = u.pathname.replace(/^\//, "").split("?")[0];
+    if (name) return name;
+  } catch {
+    /* ignore */
+  }
+  return "site-builder";
 }
 
-async function execMultiple(sql: string) {
-  return getClient().executeMultiple(sql);
+async function getClient(): Promise<MongoClient> {
+  if (!global.__mongoClientPromise) {
+    const client = new MongoClient(mongoUri());
+    global.__mongoClientPromise = client.connect();
+  }
+  return global.__mongoClientPromise;
 }
 
-async function all<T extends Record<string, unknown>>(
-  sql: string,
-  args: InValue[] = []
-): Promise<T[]> {
-  const rs = await exec(sql, args);
-  return rs.rows.map((row) => {
-    const out: Record<string, unknown> = {};
-    for (const col of rs.columns) {
-      out[col] = row[col];
-    }
-    return out as T;
-  });
+function sitesCol(db: Db): Collection<SiteDoc> {
+  return db.collection<SiteDoc>("sites");
+}
+function pagesCol(db: Db): Collection<PageDoc> {
+  return db.collection<PageDoc>("pages");
+}
+function ordersCol(db: Db): Collection<OrderDoc> {
+  return db.collection<OrderDoc>("orders");
 }
 
-async function get<T extends Record<string, unknown>>(
-  sql: string,
-  args: InValue[] = []
-): Promise<T | undefined> {
-  const rows = await all<T>(sql, args);
-  return rows[0];
-}
-
-async function run(sql: string, args: InValue[] = []) {
-  const rs = await exec(sql, args);
-  return { changes: Number(rs.rowsAffected || 0) };
-}
-
-async function applySeedIfEmpty(): Promise<boolean> {
+async function applySeedIfEmpty(db: Db): Promise<boolean> {
   const seedPath = path.join(process.cwd(), "data", "seed.json");
   if (!fs.existsSync(seedPath)) return false;
 
   let seed: {
-    sites?: Array<{
-      slug: string;
-      name: string;
-      created_at: string;
-    }>;
+    sites?: Array<{ slug: string; name: string; created_at: string }>;
     pages?: Array<{
       site_slug: string;
       slug: string;
@@ -105,210 +124,117 @@ async function applySeedIfEmpty(): Promise<boolean> {
   const pages = seed.pages || [];
   if (!sites.length) return false;
 
-  const stmts: { sql: string; args: InValue[] }[] = [];
+  await sitesCol(db).insertMany(
+    sites.map((s) => ({
+      slug: s.slug,
+      name: s.name,
+      createdAt: s.created_at,
+    })),
+    { ordered: false }
+  ).catch(() => undefined);
 
-  for (const s of sites) {
-    stmts.push({
-      sql: `INSERT OR IGNORE INTO sites (slug, name, created_at) VALUES (?, ?, ?)`,
-      args: [s.slug, s.name, s.created_at],
-    });
+  if (pages.length) {
+    await pagesCol(db)
+      .insertMany(
+        pages.map((p) => ({
+          siteSlug: p.site_slug,
+          slug: p.slug,
+          title: p.title,
+          menuLabel: p.menu_label,
+          enabled: Boolean(Number(p.enabled)),
+          showInNav: Boolean(Number(p.show_in_nav)),
+          sortOrder: Number(p.sort_order) || 0,
+          parentSlug: p.parent_slug || null,
+          isSection: Boolean(Number(p.is_section)),
+          isHome: Boolean(Number(p.is_home)),
+          data:
+            typeof p.data === "string" ? p.data : JSON.stringify(p.data ?? {}),
+          updatedAt: p.updated_at,
+        })),
+        { ordered: false }
+      )
+      .catch(() => undefined);
   }
 
-  for (const p of pages) {
-    stmts.push({
-      sql: `INSERT OR IGNORE INTO pages (
-        site_slug, slug, title, menu_label, enabled, show_in_nav, sort_order,
-        parent_slug, is_section, is_home, data, updated_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [
-        p.site_slug,
-        p.slug,
-        p.title,
-        p.menu_label,
-        Number(p.enabled) ? 1 : 0,
-        Number(p.show_in_nav) ? 1 : 0,
-        Number(p.sort_order) || 0,
-        p.parent_slug,
-        Number(p.is_section) ? 1 : 0,
-        Number(p.is_home) ? 1 : 0,
-        typeof p.data === "string" ? p.data : JSON.stringify(p.data),
-        p.updated_at,
-      ],
-    });
+  const orders = (seed.orders || [])
+    .map((o) => {
+      const id = String(o.id ?? "");
+      if (!id) return null;
+      return {
+        id,
+        fullName: String(o.full_name ?? ""),
+        phone: String(o.phone ?? ""),
+        provinceCode: String(o.province_code ?? ""),
+        provinceName: String(o.province_name ?? ""),
+        wardCode: String(o.ward_code ?? ""),
+        wardName: String(o.ward_name ?? ""),
+        street: String(o.street ?? ""),
+        note: String(o.note ?? ""),
+        lat: (o.lat as number | null) ?? null,
+        lng: (o.lng as number | null) ?? null,
+        paymentMethod: String(o.payment_method ?? "cod"),
+        status: String(o.status ?? "pending"),
+        createdAt: String(o.created_at ?? new Date().toISOString()),
+      } satisfies OrderDoc;
+    })
+    .filter(Boolean) as OrderDoc[];
+
+  if (orders.length) {
+    await ordersCol(db)
+      .insertMany(orders, { ordered: false })
+      .catch(() => undefined);
   }
 
-  for (const o of seed.orders || []) {
-    stmts.push({
-      sql: `INSERT OR IGNORE INTO orders (
-        id, full_name, phone, province_code, province_name,
-        ward_code, ward_name, street, note, lat, lng,
-        payment_method, status, created_at
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      args: [
-        String(o.id ?? ""),
-        String(o.full_name ?? ""),
-        String(o.phone ?? ""),
-        String(o.province_code ?? ""),
-        String(o.province_name ?? ""),
-        String(o.ward_code ?? ""),
-        String(o.ward_name ?? ""),
-        String(o.street ?? ""),
-        String(o.note ?? ""),
-        (o.lat as number | null) ?? null,
-        (o.lng as number | null) ?? null,
-        String(o.payment_method ?? "cod"),
-        String(o.status ?? "pending"),
-        String(o.created_at ?? new Date().toISOString()),
-      ],
-    });
-  }
-
-  // batch in chunks (Turso / LibSQL limits)
-  const chunk = 40;
-  for (let i = 0; i < stmts.length; i += chunk) {
-    await getClient().batch(stmts.slice(i, i + chunk), "write");
-  }
   return true;
 }
 
-async function migrateSchema() {
-  await execMultiple(`
-    CREATE TABLE IF NOT EXISTS pages (
-      slug TEXT PRIMARY KEY,
-      title TEXT NOT NULL DEFAULT '',
-      menu_label TEXT NOT NULL DEFAULT '',
-      enabled INTEGER NOT NULL DEFAULT 1,
-      show_in_nav INTEGER NOT NULL DEFAULT 1,
-      sort_order INTEGER NOT NULL DEFAULT 0,
-      parent_slug TEXT,
-      is_section INTEGER NOT NULL DEFAULT 0,
-      is_home INTEGER NOT NULL DEFAULT 0,
-      data TEXT NOT NULL,
-      updated_at TEXT NOT NULL
+async function ensureIndexes(db: Db) {
+  if (indexesReady) return;
+  await Promise.all([
+    sitesCol(db).createIndex({ slug: 1 }, { unique: true }),
+    pagesCol(db).createIndex({ siteSlug: 1, slug: 1 }, { unique: true }),
+    pagesCol(db).createIndex({ siteSlug: 1, sortOrder: 1 }),
+    ordersCol(db).createIndex({ id: 1 }, { unique: true }),
+    ordersCol(db).createIndex({ createdAt: -1 }),
+  ]);
+  indexesReady = true;
+}
+
+async function ensureBootstrapped(db: Db) {
+  await ensureIndexes(db);
+  const count = await sitesCol(db).countDocuments();
+  if (count > 0) return;
+
+  const seeded = await applySeedIfEmpty(db);
+  if (!seeded) {
+    const now = new Date().toISOString();
+    await sitesCol(db).updateOne(
+      { slug: DEFAULT_SITE_SLUG },
+      {
+        $setOnInsert: {
+          slug: DEFAULT_SITE_SLUG,
+          name: "Website mặc định",
+          createdAt: now,
+        },
+      },
+      { upsert: true }
     );
-
-    CREATE TABLE IF NOT EXISTS orders (
-      id TEXT PRIMARY KEY,
-      full_name TEXT NOT NULL,
-      phone TEXT NOT NULL,
-      province_code TEXT NOT NULL DEFAULT '',
-      province_name TEXT NOT NULL DEFAULT '',
-      ward_code TEXT NOT NULL DEFAULT '',
-      ward_name TEXT NOT NULL DEFAULT '',
-      street TEXT NOT NULL DEFAULT '',
-      note TEXT NOT NULL DEFAULT '',
-      lat REAL,
-      lng REAL,
-      payment_method TEXT NOT NULL DEFAULT 'cod',
-      status TEXT NOT NULL DEFAULT 'pending',
-      created_at TEXT NOT NULL
-    );
-
-    CREATE TABLE IF NOT EXISTS sites (
-      slug TEXT PRIMARY KEY,
-      name TEXT NOT NULL DEFAULT '',
-      created_at TEXT NOT NULL
-    );
-  `);
-
-  const cols = await all<{ name: string }>(`PRAGMA table_info(pages)`);
-  const names = new Set(cols.map((c) => String(c.name)));
-  const addCol = async (name: string, ddl: string) => {
-    if (!names.has(name)) await exec(ddl);
-  };
-  await addCol(
-    "show_in_nav",
-    "ALTER TABLE pages ADD COLUMN show_in_nav INTEGER NOT NULL DEFAULT 1"
-  );
-  await addCol(
-    "sort_order",
-    "ALTER TABLE pages ADD COLUMN sort_order INTEGER NOT NULL DEFAULT 0"
-  );
-  await addCol("parent_slug", "ALTER TABLE pages ADD COLUMN parent_slug TEXT");
-  await addCol(
-    "is_section",
-    "ALTER TABLE pages ADD COLUMN is_section INTEGER NOT NULL DEFAULT 0"
-  );
-  await addCol(
-    "is_home",
-    "ALTER TABLE pages ADD COLUMN is_home INTEGER NOT NULL DEFAULT 0"
-  );
-  await addCol("site_slug", "ALTER TABLE pages ADD COLUMN site_slug TEXT");
-
-  await run(
-    `UPDATE pages SET site_slug = ? WHERE site_slug IS NULL OR site_slug = ''`,
-    [DEFAULT_SITE_SLUG]
-  );
-
-  const info = await all<{ name: string; pk: number | bigint }>(
-    `PRAGMA table_info(pages)`
-  );
-  const slugIsPk = info.some(
-    (c) => String(c.name) === "slug" && Number(c.pk) === 1
-  );
-  const siteIsPk = info.some(
-    (c) => String(c.name) === "site_slug" && Number(c.pk) === 1
-  );
-  if (slugIsPk && !siteIsPk) {
-    await execMultiple(`
-      CREATE TABLE pages_v2 (
-        site_slug TEXT NOT NULL,
-        slug TEXT NOT NULL,
-        title TEXT NOT NULL DEFAULT '',
-        menu_label TEXT NOT NULL DEFAULT '',
-        enabled INTEGER NOT NULL DEFAULT 1,
-        show_in_nav INTEGER NOT NULL DEFAULT 1,
-        sort_order INTEGER NOT NULL DEFAULT 0,
-        parent_slug TEXT,
-        is_section INTEGER NOT NULL DEFAULT 0,
-        is_home INTEGER NOT NULL DEFAULT 0,
-        data TEXT NOT NULL,
-        updated_at TEXT NOT NULL,
-        PRIMARY KEY (site_slug, slug)
-      );
-      INSERT INTO pages_v2 (
-        site_slug, slug, title, menu_label, enabled, show_in_nav, sort_order,
-        parent_slug, is_section, is_home, data, updated_at
-      )
-      SELECT
-        COALESCE(NULLIF(site_slug, ''), '${DEFAULT_SITE_SLUG}'),
-        slug, title, menu_label, enabled, show_in_nav, sort_order,
-        parent_slug, is_section, is_home, data, updated_at
-      FROM pages;
-      DROP TABLE pages;
-      ALTER TABLE pages_v2 RENAME TO pages;
-    `);
-  }
-
-  const siteCount = await get<{ c: number | bigint }>(
-    `SELECT COUNT(*) as c FROM sites`
-  );
-  if (Number(siteCount?.c || 0) === 0) {
-    const seeded = await applySeedIfEmpty();
-    if (!seeded) {
-      const now = new Date().toISOString();
-      await run(
-        `INSERT INTO sites (slug, name, created_at) VALUES (?, ?, ?)`,
-        [DEFAULT_SITE_SLUG, "Website mặc định", now]
-      );
-    }
   }
 }
 
-async function ready() {
-  if (migrated) return getClient();
-  if (!migratePromise) {
-    migratePromise = migrateSchema()
-      .then(() => {
-        migrated = true;
-      })
-      .catch((err) => {
-        migratePromise = null;
-        throw err;
-      });
+async function ready(): Promise<Db> {
+  if (!readyPromise) {
+    readyPromise = (async () => {
+      const client = await getClient();
+      const db = client.db(dbNameFromUri(mongoUri()));
+      await ensureBootstrapped(db);
+      return db;
+    })().catch((err) => {
+      readyPromise = null;
+      throw err;
+    });
   }
-  await migratePromise;
-  return getClient();
+  return readyPromise;
 }
 
 const RESERVED_SLUGS = new Set([
@@ -337,38 +263,31 @@ export function isValidSiteSlug(slug: string): boolean {
   );
 }
 
+function mapSite(doc: SiteDoc): SiteRecord {
+  return {
+    slug: String(doc.slug),
+    name: String(doc.name || ""),
+    createdAt: String(doc.createdAt || ""),
+  };
+}
+
 export async function listSites(): Promise<SiteRecord[]> {
-  await ready();
-  const rows = await all<{ slug: string; name: string; created_at: string }>(
-    `SELECT slug, name, created_at FROM sites ORDER BY created_at ASC`
-  );
-  return rows.map((r) => ({
-    slug: String(r.slug),
-    name: String(r.name),
-    createdAt: String(r.created_at),
-  }));
+  const db = await ready();
+  const rows = await sitesCol(db).find({}).sort({ createdAt: 1 }).toArray();
+  return rows.map(mapSite);
 }
 
 export async function getSite(slug: string): Promise<SiteRecord | null> {
-  await ready();
-  const row = await get<{ slug: string; name: string; created_at: string }>(
-    `SELECT slug, name, created_at FROM sites WHERE slug = ?`,
-    [slug]
-  );
-  return row
-    ? {
-        slug: String(row.slug),
-        name: String(row.name),
-        createdAt: String(row.created_at),
-      }
-    : null;
+  const db = await ready();
+  const doc = await sitesCol(db).findOne({ slug });
+  return doc ? mapSite(doc) : null;
 }
 
 export async function createSite(input: {
   slug: string;
   name: string;
 }): Promise<SiteRecord> {
-  await ready();
+  const db = await ready();
   const slug = input.slug.trim().toLowerCase();
   if (!isValidSiteSlug(slug)) {
     throw new Error("Slug web không hợp lệ (a-z, 0-9, dấu gạch ngang)");
@@ -376,11 +295,7 @@ export async function createSite(input: {
   if (await getSite(slug)) throw new Error("Slug web đã tồn tại");
   const name = input.name.trim() || slug;
   const now = new Date().toISOString();
-  await run(`INSERT INTO sites (slug, name, created_at) VALUES (?, ?, ?)`, [
-    slug,
-    name,
-    now,
-  ]);
+  await sitesCol(db).insertOne({ slug, name, createdAt: now });
   await ensureHomePage(slug);
   return (await getSite(slug))!;
 }
@@ -389,28 +304,25 @@ export async function updateSite(
   slug: string,
   payload: { name?: string }
 ): Promise<SiteRecord> {
-  await ready();
+  const db = await ready();
   const site = await getSite(slug);
   if (!site) throw new Error("Website không tồn tại");
   const name = payload.name?.trim() || site.name;
-  await run(`UPDATE sites SET name = ? WHERE slug = ?`, [name, slug]);
+  await sitesCol(db).updateOne({ slug }, { $set: { name } });
   return (await getSite(slug))!;
 }
 
 export async function deleteSite(slug: string): Promise<boolean> {
-  await ready();
+  const db = await ready();
   if (slug === DEFAULT_SITE_SLUG) {
     throw new Error("Không thể xóa website mặc định");
   }
-  const count = await get<{ c: number | bigint }>(
-    `SELECT COUNT(*) as c FROM pages WHERE site_slug = ?`,
-    [slug]
-  );
-  if (Number(count?.c || 0) > 0) {
+  const pageCount = await pagesCol(db).countDocuments({ siteSlug: slug });
+  if (pageCount > 0) {
     throw new Error("Xóa hết trang (hoặc chuyển web) trước khi xóa website");
   }
-  const result = await run(`DELETE FROM sites WHERE slug = ?`, [slug]);
-  return result.changes > 0;
+  const res = await sitesCol(db).deleteOne({ slug });
+  return res.deletedCount > 0;
 }
 
 export type PageRecord = {
@@ -704,73 +616,47 @@ function dataForTemplate(template: LayoutTemplateId, title: string): Data {
   }
 }
 
-type PageRow = {
-  site_slug: string;
-  slug: string;
-  title: string;
-  menu_label: string;
-  enabled: number | bigint;
-  show_in_nav?: number | bigint;
-  sort_order?: number | bigint;
-  parent_slug?: string | null;
-  is_section?: number | bigint;
-  is_home?: number | bigint;
-  data: string;
-  updated_at: string;
-};
-
-function rowToRecord(row: PageRow): PageRecord {
+function docToRecord(doc: PageDoc): PageRecord {
   return {
-    siteSlug: String(row.site_slug),
-    slug: String(row.slug),
-    title: String(row.title),
-    menuLabel: String(row.menu_label),
-    enabled: Boolean(Number(row.enabled)),
-    showInNav:
-      row.show_in_nav === undefined ? true : Boolean(Number(row.show_in_nav)),
-    sortOrder: Number(row.sort_order ?? 0),
-    parentSlug: row.parent_slug ? String(row.parent_slug) : null,
-    isSection: Boolean(Number(row.is_section)),
-    isHome: Boolean(Number(row.is_home)),
-    data: JSON.parse(String(row.data)) as Data,
-    updatedAt: String(row.updated_at),
+    siteSlug: String(doc.siteSlug),
+    slug: String(doc.slug),
+    title: String(doc.title || ""),
+    menuLabel: String(doc.menuLabel || ""),
+    enabled: Boolean(doc.enabled),
+    showInNav: doc.showInNav === undefined ? true : Boolean(doc.showInNav),
+    sortOrder: Number(doc.sortOrder ?? 0),
+    parentSlug: doc.parentSlug ? String(doc.parentSlug) : null,
+    isSection: Boolean(doc.isSection),
+    isHome: Boolean(doc.isHome),
+    data: JSON.parse(String(doc.data || "{}")) as Data,
+    updatedAt: String(doc.updatedAt || ""),
   };
 }
 
-function metaFromRow(row: {
-  site_slug: string;
-  slug: string;
-  title: string;
-  menu_label: string;
-  enabled: number | bigint;
-  show_in_nav: number | bigint;
-  sort_order: number | bigint;
-  parent_slug: string | null;
-  is_section: number | bigint;
-  is_home: number | bigint;
-  updated_at: string;
-}): PageMeta {
+function metaFromDoc(doc: PageDoc): PageMeta {
+  const r = docToRecord(doc);
   return {
-    siteSlug: String(row.site_slug),
-    slug: String(row.slug),
-    title: String(row.title),
-    menuLabel: String(row.menu_label),
-    enabled: Boolean(Number(row.enabled)),
-    showInNav: Boolean(Number(row.show_in_nav)),
-    sortOrder: Number(row.sort_order),
-    parentSlug: row.parent_slug ? String(row.parent_slug) : null,
-    isSection: Boolean(Number(row.is_section)),
-    isHome: Boolean(Number(row.is_home)),
-    updatedAt: String(row.updated_at),
+    siteSlug: r.siteSlug,
+    slug: r.slug,
+    title: r.title,
+    menuLabel: r.menuLabel,
+    enabled: r.enabled,
+    showInNav: r.showInNav,
+    sortOrder: r.sortOrder,
+    parentSlug: r.parentSlug,
+    isSection: r.isSection,
+    isHome: r.isHome,
+    updatedAt: r.updatedAt,
   };
 }
 
-async function nextSortOrder(siteSlug: string): Promise<number> {
-  const row = await get<{ m: number | bigint | null }>(
-    `SELECT MAX(sort_order) as m FROM pages WHERE site_slug = ?`,
-    [siteSlug]
-  );
-  return Number(row?.m ?? 0) + 10;
+async function nextSortOrder(db: Db, siteSlug: string): Promise<number> {
+  const top = await pagesCol(db)
+    .find({ siteSlug })
+    .sort({ sortOrder: -1 })
+    .limit(1)
+    .toArray();
+  return Number(top[0]?.sortOrder ?? 0) + 10;
 }
 
 async function assertSiteExists(siteSlug: string) {
@@ -778,46 +664,43 @@ async function assertSiteExists(siteSlug: string) {
 }
 
 export async function ensureHomePage(siteSlug: string = DEFAULT_SITE_SLUG) {
-  await ready();
+  const db = await ready();
   await assertSiteExists(siteSlug);
-  const existing = await get<{ slug: string }>(
-    `SELECT slug FROM pages WHERE site_slug = ? AND slug = ?`,
-    [siteSlug, "home"]
-  );
+  const existing = await pagesCol(db).findOne({ siteSlug, slug: "home" });
   if (existing) return;
   const now = new Date().toISOString();
   const data = dataForTemplate("default", "Trang chủ");
-  await run(
-    `INSERT INTO pages (site_slug, slug, title, menu_label, enabled, show_in_nav, sort_order, parent_slug, is_section, is_home, data, updated_at)
-     VALUES (?, ?, ?, ?, 1, 1, ?, NULL, 0, 1, ?, ?)`,
-    [siteSlug, "home", "Trang chủ", "Trang chủ", 10, JSON.stringify(data), now]
+  await pagesCol(db).updateOne(
+    { siteSlug, slug: "home" },
+    {
+      $setOnInsert: {
+        siteSlug,
+        slug: "home",
+        title: "Trang chủ",
+        menuLabel: "Trang chủ",
+        enabled: true,
+        showInNav: true,
+        sortOrder: 10,
+        parentSlug: null,
+        isSection: false,
+        isHome: true,
+        data: JSON.stringify(data),
+        updatedAt: now,
+      },
+    },
+    { upsert: true }
   );
 }
 
 export async function listPages(siteSlug: string): Promise<PageMeta[]> {
-  await ready();
+  const db = await ready();
   await assertSiteExists(siteSlug);
   await ensureHomePage(siteSlug);
-  const rows = await all<{
-    site_slug: string;
-    slug: string;
-    title: string;
-    menu_label: string;
-    enabled: number | bigint;
-    show_in_nav: number | bigint;
-    sort_order: number | bigint;
-    parent_slug: string | null;
-    is_section: number | bigint;
-    is_home: number | bigint;
-    updated_at: string;
-  }>(
-    `SELECT site_slug, slug, title, menu_label, enabled, show_in_nav, sort_order, parent_slug, is_section, is_home, updated_at
-     FROM pages
-     WHERE site_slug = ?
-     ORDER BY sort_order ASC, title ASC`,
-    [siteSlug]
-  );
-  return rows.map(metaFromRow);
+  const rows = await pagesCol(db)
+    .find({ siteSlug })
+    .sort({ sortOrder: 1, title: 1 })
+    .toArray();
+  return rows.map(metaFromDoc);
 }
 
 export async function listEnabledSitePages(
@@ -872,27 +755,19 @@ export async function getPage(
   siteSlug: string,
   slug: string
 ): Promise<PageRecord | null> {
-  await ready();
+  const db = await ready();
   if (slug === "home") await ensureHomePage(siteSlug);
-  const row = await get<PageRow>(
-    `SELECT site_slug, slug, title, menu_label, enabled, show_in_nav, sort_order, parent_slug, is_section, is_home, data, updated_at
-     FROM pages WHERE site_slug = ? AND slug = ?`,
-    [siteSlug, slug]
-  );
-  return row ? rowToRecord(row) : null;
+  const doc = await pagesCol(db).findOne({ siteSlug, slug });
+  return doc ? docToRecord(doc) : null;
 }
 
 export async function getHomePage(
   siteSlug: string
 ): Promise<PageRecord | null> {
-  await ready();
+  const db = await ready();
   await ensureHomePage(siteSlug);
-  const row = await get<PageRow>(
-    `SELECT site_slug, slug, title, menu_label, enabled, show_in_nav, sort_order, parent_slug, is_section, is_home, data, updated_at
-     FROM pages WHERE site_slug = ? AND is_home = 1 LIMIT 1`,
-    [siteSlug]
-  );
-  return row ? rowToRecord(row) : getPage(siteSlug, "home");
+  const doc = await pagesCol(db).findOne({ siteSlug, isHome: true });
+  return doc ? docToRecord(doc) : getPage(siteSlug, "home");
 }
 
 async function wouldCreateCycle(
@@ -944,7 +819,7 @@ export async function savePage(
     data: Data;
   }
 ): Promise<PageRecord> {
-  await ready();
+  const db = await ready();
   const current = await getPage(siteSlug, slug);
   if (!current) throw new Error(`Page not found: ${siteSlug}/${slug}`);
   if (payload.isHome && current.isSection) {
@@ -970,31 +845,28 @@ export async function savePage(
       : await resolveParentSlug(siteSlug, payload.parentSlug, slug);
 
   if (isHome) {
-    await run(
-      `UPDATE pages SET is_home = 0 WHERE site_slug = ? AND slug != ?`,
-      [siteSlug, slug]
+    await pagesCol(db).updateMany(
+      { siteSlug, slug: { $ne: slug }, isHome: true },
+      { $set: { isHome: false } }
     );
   }
 
-  await run(
-    `UPDATE pages
-     SET title = ?, menu_label = ?, enabled = ?, show_in_nav = ?, sort_order = ?,
-         parent_slug = ?, is_section = ?, is_home = ?, data = ?, updated_at = ?
-     WHERE site_slug = ? AND slug = ?`,
-    [
-      title,
-      menuLabel,
-      enabled ? 1 : 0,
-      showInNav ? 1 : 0,
-      sortOrder,
-      parentSlug,
-      isSection ? 1 : 0,
-      isHome ? 1 : 0,
-      JSON.stringify(payload.data),
-      now,
-      siteSlug,
-      slug,
-    ]
+  await pagesCol(db).updateOne(
+    { siteSlug, slug },
+    {
+      $set: {
+        title,
+        menuLabel,
+        enabled,
+        showInNav,
+        sortOrder,
+        parentSlug,
+        isSection,
+        isHome,
+        data: JSON.stringify(payload.data),
+        updatedAt: now,
+      },
+    }
   );
 
   return (await getPage(siteSlug, slug))!;
@@ -1023,12 +895,15 @@ export async function reorderPages(
   siteSlug: string,
   slugs: string[]
 ): Promise<void> {
-  await ready();
-  const stmts = slugs.map((slug, i) => ({
-    sql: `UPDATE pages SET sort_order = ? WHERE site_slug = ? AND slug = ?`,
-    args: [(i + 1) * 10, siteSlug, slug] as InValue[],
-  }));
-  await getClient().batch(stmts, "write");
+  const db = await ready();
+  await Promise.all(
+    slugs.map((slug, i) =>
+      pagesCol(db).updateOne(
+        { siteSlug, slug },
+        { $set: { sortOrder: (i + 1) * 10 } }
+      )
+    )
+  );
 }
 
 export async function createPage(input: {
@@ -1043,7 +918,7 @@ export async function createPage(input: {
   template?: LayoutTemplateId;
   cloneFrom?: string;
 }): Promise<PageRecord> {
-  await ready();
+  const db = await ready();
   await assertSiteExists(input.siteSlug);
   const siteSlug = input.siteSlug;
   const slug = input.slug.trim().toLowerCase();
@@ -1084,23 +959,20 @@ export async function createPage(input: {
   }
 
   const now = new Date().toISOString();
-  await run(
-    `INSERT INTO pages (site_slug, slug, title, menu_label, enabled, show_in_nav, sort_order, parent_slug, is_section, is_home, data, updated_at)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)`,
-    [
-      siteSlug,
-      slug,
-      title,
-      menuLabel,
-      enabled ? 1 : 0,
-      showInNav ? 1 : 0,
-      await nextSortOrder(siteSlug),
-      parentSlug,
-      isSection ? 1 : 0,
-      JSON.stringify(data),
-      now,
-    ]
-  );
+  await pagesCol(db).insertOne({
+    siteSlug,
+    slug,
+    title,
+    menuLabel,
+    enabled,
+    showInNav,
+    sortOrder: await nextSortOrder(db, siteSlug),
+    parentSlug,
+    isSection,
+    isHome: false,
+    data: JSON.stringify(data),
+    updatedAt: now,
+  });
 
   return (await getPage(siteSlug, slug))!;
 }
@@ -1109,21 +981,19 @@ export async function deletePage(
   siteSlug: string,
   slug: string
 ): Promise<boolean> {
-  await ready();
+  const db = await ready();
   const page = await getPage(siteSlug, slug);
   if (!page) return false;
   if (page.isHome) {
     throw new Error("Không thể xóa trang chủ");
   }
-  await run(
-    `UPDATE pages SET parent_slug = NULL WHERE site_slug = ? AND parent_slug = ?`,
-    [siteSlug, slug]
+
+  await pagesCol(db).updateMany(
+    { siteSlug, parentSlug: slug },
+    { $set: { parentSlug: null } }
   );
-  const result = await run(
-    `DELETE FROM pages WHERE site_slug = ? AND slug = ?`,
-    [siteSlug, slug]
-  );
-  return result.changes > 0;
+  const res = await pagesCol(db).deleteOne({ siteSlug, slug });
+  return res.deletedCount > 0;
 }
 
 export async function getPageMeta(
@@ -1167,12 +1037,8 @@ export async function exportPageJson(siteSlug: string, slug: string) {
 }
 
 export async function countPages(siteSlug: string): Promise<number> {
-  await ready();
-  const row = await get<{ c: number | bigint }>(
-    `SELECT COUNT(*) as c FROM pages WHERE site_slug = ?`,
-    [siteSlug]
-  );
-  return Number(row?.c || 0);
+  const db = await ready();
+  return pagesCol(db).countDocuments({ siteSlug });
 }
 
 /* ─── Orders (COD lead form) ─── */
@@ -1196,39 +1062,22 @@ export type OrderRecord = {
   createdAt: string;
 };
 
-type OrderRow = {
-  id: string;
-  full_name: string;
-  phone: string;
-  province_code: string;
-  province_name: string;
-  ward_code: string;
-  ward_name: string;
-  street: string;
-  note: string;
-  lat: number | null;
-  lng: number | null;
-  payment_method: string;
-  status: string;
-  created_at: string;
-};
-
-function mapOrder(row: OrderRow): OrderRecord {
+function mapOrder(doc: OrderDoc): OrderRecord {
   return {
-    id: String(row.id),
-    fullName: String(row.full_name),
-    phone: String(row.phone),
-    provinceCode: String(row.province_code),
-    provinceName: String(row.province_name),
-    wardCode: String(row.ward_code),
-    wardName: String(row.ward_name),
-    street: String(row.street),
-    note: String(row.note || ""),
-    lat: row.lat == null ? null : Number(row.lat),
-    lng: row.lng == null ? null : Number(row.lng),
+    id: String(doc.id),
+    fullName: String(doc.fullName || ""),
+    phone: String(doc.phone || ""),
+    provinceCode: String(doc.provinceCode || ""),
+    provinceName: String(doc.provinceName || ""),
+    wardCode: String(doc.wardCode || ""),
+    wardName: String(doc.wardName || ""),
+    street: String(doc.street || ""),
+    note: String(doc.note || ""),
+    lat: doc.lat == null ? null : Number(doc.lat),
+    lng: doc.lng == null ? null : Number(doc.lng),
     paymentMethod: "cod",
-    status: (String(row.status) as OrderStatus) || "pending",
-    createdAt: String(row.created_at),
+    status: (String(doc.status) as OrderStatus) || "pending",
+    createdAt: String(doc.createdAt || ""),
   };
 }
 
@@ -1248,54 +1097,47 @@ export type CreateOrderInput = {
 export async function createOrder(
   input: CreateOrderInput
 ): Promise<OrderRecord> {
-  await ready();
+  const db = await ready();
   const id = `ORD-${generateId()}`;
   const createdAt = new Date().toISOString();
-  await run(
-    `INSERT INTO orders (
-      id, full_name, phone, province_code, province_name,
-      ward_code, ward_name, street, note, lat, lng,
-      payment_method, status, created_at
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'cod', 'pending', ?)`,
-    [
-      id,
-      input.fullName.trim(),
-      input.phone.trim(),
-      input.provinceCode,
-      input.provinceName,
-      input.wardCode,
-      input.wardName,
-      input.street.trim(),
-      (input.note || "").trim(),
-      input.lat ?? null,
-      input.lng ?? null,
-      createdAt,
-    ]
-  );
+  await ordersCol(db).insertOne({
+    id,
+    fullName: input.fullName.trim(),
+    phone: input.phone.trim(),
+    provinceCode: input.provinceCode,
+    provinceName: input.provinceName,
+    wardCode: input.wardCode,
+    wardName: input.wardName,
+    street: input.street.trim(),
+    note: (input.note || "").trim(),
+    lat: input.lat ?? null,
+    lng: input.lng ?? null,
+    paymentMethod: "cod",
+    status: "pending",
+    createdAt,
+  });
   return (await getOrder(id))!;
 }
 
 export async function listOrders(): Promise<OrderRecord[]> {
-  await ready();
-  const rows = await all<OrderRow>(
-    `SELECT * FROM orders ORDER BY created_at DESC`
-  );
+  const db = await ready();
+  const rows = await ordersCol(db).find({}).sort({ createdAt: -1 }).toArray();
   return rows.map(mapOrder);
 }
 
 export async function getOrder(id: string): Promise<OrderRecord | null> {
-  await ready();
-  const row = await get<OrderRow>(`SELECT * FROM orders WHERE id = ?`, [id]);
-  return row ? mapOrder(row) : null;
+  const db = await ready();
+  const doc = await ordersCol(db).findOne({ id });
+  return doc ? mapOrder(doc) : null;
 }
 
 export async function updateOrderStatus(
   id: string,
   status: OrderStatus
 ): Promise<OrderRecord | null> {
-  await ready();
+  const db = await ready();
   const existing = await getOrder(id);
   if (!existing) return null;
-  await run(`UPDATE orders SET status = ? WHERE id = ?`, [status, id]);
+  await ordersCol(db).updateOne({ id }, { $set: { status } });
   return getOrder(id);
 }

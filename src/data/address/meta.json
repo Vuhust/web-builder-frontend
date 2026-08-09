@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-08-09T09:48:03.137Z",
+  "generatedAt": "2026-08-09T13:54:35.053Z",
   "provinceCount": 34,
   "wardCount": 3321,
   "schema": "province → ward (2-level, NQ 2025)"
