@@ -12,6 +12,8 @@
 /coverage
 
 # next.js
+.next
+.next/
 /.next/
 /out/
 
@@ -53,5 +55,13 @@ next-env.d.ts
 # cursor (local workspace)
 .cursor/
 
-# lockfile (regenerate locally with npm install)
-package-lock.json
+# lockfile — keep for reproducible production installs
+# (do not ignore package-lock.json)
+
+# local sqlite db (created at runtime)
+data/*.sqlite
+data/*.sqlite-*
+
+# uploaded media
+public/uploads/*
+!public/uploads/.gitkeep

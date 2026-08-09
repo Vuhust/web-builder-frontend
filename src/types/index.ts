@@ -69,23 +69,23 @@ export interface Address {
   isDefault?: boolean;
 }
 
-export interface OrderItem {
-  productId: string;
-  productName: string;
-  productImage: string;
-  price: number;
-  quantity: number;
-}
+/** COD lead order (no product line items). */
+export type OrderStatus = "pending" | "confirmed" | "cancelled";
 
 export interface Order {
   id: string;
-  items: OrderItem[];
-  address: Address;
-  subtotal: number;
-  shippingFee: number;
-  total: number;
-  status: "pending" | "confirmed" | "shipping" | "delivered" | "cancelled";
-  paymentMethod: "cod" | "bank_transfer";
+  fullName: string;
+  phone: string;
+  provinceCode: string;
+  provinceName: string;
+  wardCode: string;
+  wardName: string;
+  street: string;
+  note: string;
+  lat: number | null;
+  lng: number | null;
+  paymentMethod: "cod";
+  status: OrderStatus;
   createdAt: string;
 }
 
@@ -118,4 +118,60 @@ export interface Review {
   rating: number;
   comment: string;
   createdAt: string;
+}
+
+export interface SitePageSection {
+  id: string;
+  title: string;
+  body: string;
+}
+
+export type PageBlockType = "hero" | "products" | "text" | "cta";
+
+export interface HeroBlock {
+  id: string;
+  type: "hero";
+  title: string;
+  subtitle: string;
+  body: string;
+  ctaLabel: string;
+}
+
+export interface ProductsBlock {
+  id: string;
+  type: "products";
+  title: string;
+  productIds: string[];
+  columns: 1 | 2 | 3;
+}
+
+export interface TextBlock {
+  id: string;
+  type: "text";
+  title: string;
+  body: string;
+}
+
+export interface CtaBlock {
+  id: string;
+  type: "cta";
+  title: string;
+  body: string;
+  buttonLabel: string;
+}
+
+export type PageBlock = HeroBlock | ProductsBlock | TextBlock | CtaBlock;
+
+export interface SiteSettings {
+  pageEnabled: boolean;
+  menuLabel: string;
+  blocks: PageBlock[];
+  /** @deprecated kept for older payloads */
+  pageTitle?: string;
+  pageSubtitle?: string;
+  introText?: string;
+  featuredProductIds?: string[];
+  sections?: SitePageSection[];
+  ctaLabel?: string;
+  updatedAt?: string;
 }

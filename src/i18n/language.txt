@@ -1,0 +1,217 @@
+# Site Builder UI languages (next-intl)
+# Format: key = English | Vietnamese
+# After edit: npm run i18n:sync  (also runs on npm run dev / build / start)
+# Output: messages/en.json + messages/vi.json
+
+app.name = Site Builder | Trình tạo website
+app.tagline = Create websites · Preview · Export | Tạo website · Xem trước · Xuất file
+
+nav.pages = Pages | Trang
+nav.sites = Websites | Website
+nav.media = Media | Thư viện
+nav.overview = Overview | Tổng quan
+nav.lang.en = EN | EN
+nav.lang.vi = VI | VI
+
+common.loading = Loading... | Đang tải...
+common.edit = Edit | Sửa
+common.preview = Preview | Xem trước
+common.live = Live | Xem live
+common.clone = Clone | Nhân bản
+common.cancel = Cancel | Hủy
+common.save = Save | Lưu
+common.delete = Delete | Xóa
+common.create = Create | Tạo
+common.back = Back | Quay lại
+common.admin = Admin | Quản trị
+common.json = JSON | JSON
+common.html = ZIP | ZIP
+common.public = Public | Công khai
+common.hidden = Hidden | Ẩn URL
+common.inMenu = In menu | Trong menu
+common.hideMenu = Hide menu | Ẩn menu
+common.showMenu = Show menu | Hiện menu
+common.subpage = Subpage | Trang con
+common.menuSection = Menu section | Nhóm menu
+common.home = Home | Trang chủ
+common.setHome = Set as Home | Đặt làm trang chủ
+common.up = Move up | Lên
+common.down = Move down | Xuống
+common.replace = Replace | Đổi ảnh
+common.link = Link | Liên kết
+
+home.sitesTitle = Websites | Website
+home.sitesDesc = Manage multiple independent sites | Quản lý nhiều website độc lập
+home.pagesTitle = Pages | Các trang
+home.pagesDesc = Create, menu order, subpages, templates | Tạo trang, sắp menu, trang con, layout mẫu
+home.mediaTitle = Media | Thư viện media
+home.mediaDesc = Upload images / videos | Tải ảnh / video
+home.createTitle = New website | Tạo website
+home.createDesc = Create a site → add pages → export ZIP | Tạo web → thêm trang → xuất ZIP
+home.recent = Recent pages | Trang gần đây
+home.viewAll = View all | Xem tất cả
+home.empty = No pages yet — create the first one at | Chưa có trang — tạo trang đầu tại
+home.workflow = Workflow: Sites → Pages → Builder → Preview / Live → Export site ZIP | Quy trình: Website → Trang → Chỉnh sửa → Xem trước / Live → Xuất ZIP cả web
+
+sites.title = Websites | Website
+sites.subtitle = Each site has its own pages and menu · Export the whole site as ZIP | Mỗi web có trang/menu riêng · Xuất cả web thành ZIP
+sites.add = Add website | Thêm website
+sites.formNew = New website | Website mới
+sites.fieldName = Name | Tên
+sites.fieldSlug = Slug (URL) | Đường dẫn (slug)
+sites.namePlaceholder = e.g. Partner portal | Ví dụ: Cổng đối tác
+sites.slugPlaceholder = partner-portal | cong-doi-tac
+sites.creating = Creating... | Đang tạo...
+sites.createOpen = Create & open pages | Tạo & mở trang
+sites.openPages = Pages | Trang
+sites.exportZip = Export ZIP | Xuất ZIP
+sites.rename = Rename | Đổi tên
+sites.pageCount = {count} pages | {count} trang
+sites.empty = No websites yet. | Chưa có website.
+sites.confirmDelete = Delete website “{name}”? (must be empty) | Xóa website “{name}”? (phải trống)
+
+pages.title = Website pages | Các trang website
+pages.subtitle = Subpage · Menu section · Layout templates · Edit / Preview / Clone | Trang con · Nhóm menu · Layout mẫu · Sửa / Xem trước / Nhân bản
+pages.add = Add page | Thêm trang
+pages.formNew = New page / section | Thêm trang / nhóm menu
+pages.formClone = Clone from “{slug}” | Nhân bản từ “{slug}”
+pages.fieldTitle = Title | Tiêu đề
+pages.fieldSlug = Slug (URL) | Đường dẫn (slug)
+pages.fieldMenu = Menu label | Nhãn menu
+pages.fieldParent = Parent page (subpage) | Trang cha (trang con)
+pages.fieldTemplate = Layout template | Layout mẫu
+pages.rootLevel = — Top level — | — Cấp gốc —
+pages.sectionCheck = Menu section (group label, not a page) | Nhóm menu (chỉ nhãn, không phải trang)
+pages.sectionNoUrl = Sections have no public URL | Nhóm menu không có URL công khai
+pages.livePath = Live: /w/{site}/p/a/b/c | Live: /w/{site}/p/a/b/c
+pages.createEdit = Create & edit | Tạo & chỉnh sửa
+pages.cloneEdit = Clone & edit | Nhân bản & chỉnh sửa
+pages.createSection = Create section | Tạo nhóm menu
+pages.creating = Creating... | Đang tạo...
+pages.sitePages = Site pages ({count}) | Trang site ({count})
+pages.empty = No site pages yet. | Chưa có trang site.
+pages.menu = Menu: {label} | Menu: {label}
+pages.noUrl = (no URL) | (không có URL)
+pages.updated = Updated: {date} | Cập nhật: {date}
+pages.confirmDelete = Delete “{title}”? | Xóa “{title}”?
+pages.under = Under: {label} | Dưới: {label}
+pages.titlePlaceholder = e.g. Partner landing North | Ví dụ: Landing đại lý miền Bắc
+pages.slugPlaceholder = landing-north | landing-dai-ly
+pages.menuPlaceholder = Shown in header | Hiện trên header
+pages.moveUp = Move up in menu | Lên menu
+pages.moveDown = Move down in menu | Xuống menu
+
+template.blank = Blank — Empty canvas | Trống — Canvas trống
+template.default = Default — Hero + Text + CTA | Mặc định — Hero + Text + CTA
+template.landing = Landing — Hero + TextBox + CTA | Landing — Hero + TextBox + CTA
+template.two-column = 2 columns — Heading + Columns | 2 cột — Heading + Columns
+
+builder.pages = ← Pages | ← Các trang
+builder.edit = Edit · {title} | Sửa · {title}
+builder.media = Media | Thư viện
+builder.autoSave = Auto-save | Tự lưu
+builder.enabled = Page on | Bật trang
+builder.menuLabel = Menu label | Nhãn menu
+builder.saving = Saving... | Đang lưu...
+builder.autoSaved = Auto-saved {time} | Đã tự lưu {time}
+builder.published = Published {time} | Đã xuất bản {time}
+builder.loading = Loading editor... | Đang tải trình chỉnh sửa...
+builder.loadFailed = Load failed | Tải thất bại
+builder.saveFailed = Save failed | Lưu thất bại
+builder.notFound = Page not found | Không tìm thấy trang
+
+media.title = Media library | Thư viện media
+media.subtitle = Drag image anywhere · saved to | Kéo ảnh bất kỳ đâu · lưu vào
+media.drop = Drag & drop pictures here | Kéo thả ảnh vào đây
+media.dropHint = Or click to choose · JPG/PNG/WEBP/GIF/MP4 · max 15MB | Hoặc bấm chọn · JPG/PNG/WEBP/GIF/MP4 · tối đa 15MB
+media.choose = Choose files | Chọn file
+media.empty = No uploads yet | Chưa có file
+media.uploading = Uploading... | Đang tải lên...
+media.backAdmin = Admin | Quản trị
+media.openBuilder = Open Page Builder | Mở trình chỉnh sửa
+media.dropUpload = Drop to upload | Thả để tải lên
+media.copyUrl = Copy URL | Sao chép URL
+
+preview.loading = Loading preview... | Đang tải bản xem trước...
+preview.back = Back to pages | Về danh sách trang
+preview.disabled = This page is off | Trang đang tắt
+preview.loadFailed = Could not load page | Không tải được trang
+preview.title = Preview · {title} | Xem trước · {title}
+preview.visible = Visible on site | Đang hiện trên site
+preview.hidden = Hidden | Đang ẩn
+
+public.notFound = Page not found | Không tìm thấy trang
+public.disabled = This page is off | Trang đang tắt
+public.backAdmin = Back to admin | Về quản trị
+public.loading = Loading page... | Đang tải trang...
+
+canvas.clickOrDrop = Click to upload or drop a file | Bấm để tải lên hoặc kéo thả file
+canvas.uploading = Uploading... | Đang tải lên...
+canvas.dropReplace = Drop to replace | Thả để thay thế
+canvas.dropImage = Drop an image file | Hãy chọn file ảnh
+canvas.dropVideo = Drop a video file | Hãy chọn file video
+canvas.dropMedia = Drop an image or video | Hãy chọn ảnh hoặc video
+canvas.dropEmpty = Drop image here | Thả ảnh vào đây
+canvas.dropVideoEmpty = Drop video here | Thả video vào đây
+canvas.uploadFailed = Upload failed | Tải lên thất bại
+
+upload.dragDrop = Drag & drop picture here | Kéo thả ảnh vào đây
+upload.orClick = or click to choose file | hoặc bấm để chọn file
+upload.pasteUrl = Or paste image URL... | Hoặc dán URL ảnh...
+upload.image = Image | Ảnh
+upload.failed = Upload failed | Tải lên thất bại
+
+drop.hint = Drop on an Image/Card/Hero to fill it, or between blocks to insert | Thả vào Image/Card/Hero để gắn ảnh, hoặc giữa các khối để chèn
+drop.inserted = Inserted {count} | Đã chèn {count} khối
+drop.needMedia = Drop an image or video | Hãy thả ảnh hoặc video
+
+link.label = Link to page | Liên kết đến trang
+link.pick = — Choose destination — | — Chọn đích —
+link.fixed = Fixed links | Liên kết cố định
+link.cms = CMS pages (incl. subpages) | Trang CMS (kể cả trang con)
+link.custom = Custom / external URL… | Tuỳ chỉnh / URL ngoài…
+link.hint = Internal links use folder paths /w/site/p/a/b — not menu labels. | Link nội bộ dùng path thư mục /w/site/p/a/b — không dùng nhãn menu.
+link.presetAdmin = Admin pages | Trang quản trị
+link.placeholder = /w/default/p/about/team or https://… | /w/default/p/about/team hoặc https://…
+
+field.heroImage = Background / hero image | Ảnh nền / hero
+field.ctaLink = CTA link | Liên kết CTA
+field.link = Link | Liên kết
+field.cardImage = Card image | Ảnh card
+field.cardLink = Card link | Liên kết card
+field.buttonLink = Button link | Liên kết nút
+field.uploadImage = Upload image | Tải ảnh lên
+field.uploadVideo = Upload video / paste URL | Tải video / dán URL
+field.carouselImage = Image | Ảnh
+
+order.fullName = Full name | Họ và tên
+order.fullNamePlaceholder = Nguyen Van A | Nguyễn Văn A
+order.phone = Phone | Số điện thoại
+order.phonePlaceholder = 0901234567 | 0901234567
+order.province = Province / City | Tỉnh/Thành phố
+order.provincePlaceholder = Select province | Chọn tỉnh/thành
+order.provinceSearch = Search province... | Tìm tỉnh/thành phố...
+order.ward = Ward / Commune | Phường/Xã
+order.wardPlaceholder = Select ward | Chọn phường/xã
+order.wardSearch = Search ward... | Tìm phường/xã...
+order.wardEmpty = No wards found | Không tìm thấy phường/xã
+order.wardNeedProvince = Select province first | Chọn tỉnh/thành trước
+order.street = Street address | Địa chỉ cụ thể
+order.streetPlaceholder = House number, street... | Số nhà, tên đường...
+order.note = Note (optional) | Ghi chú (tuỳ chọn)
+order.notePlaceholder = Note for delivery... | Ghi chú thêm cho shipper...
+order.viewMap = View map | Xem bản đồ
+order.mapTitle = Delivery location | Vị trí giao hàng
+order.openMaps = Open Google Maps | Mở Google Maps
+order.mapClickHint = Click the map or drag the pin to set coordinates | Bấm lên bản đồ hoặc kéo ghim để chọn toạ độ
+order.lat = Latitude | Vĩ độ (lat)
+order.lng = Longitude | Kinh độ (lng)
+order.coordsHint = Optional — click the map to fill, or type lat/lng manually | Tuỳ chọn — bấm bản đồ để điền, hoặc nhập lat/lng tay
+order.codOnly = Cash on delivery (COD) | Thanh toán khi nhận hàng (COD)
+order.submit = Place order | Gửi đơn hàng
+order.submitFailed = Could not place order | Không gửi được đơn
+order.editorHint = Preview only in editor — open Live page to submit | Chỉ xem trong editor — mở Live để gửi đơn
+order.successTitle = Order placed! | Đặt hàng thành công!
+order.successId = Order ID: {id} | Mã đơn: {id}
+order.successHint = We will contact you to confirm. | Chúng tôi sẽ liên hệ xác nhận đơn sớm.
+

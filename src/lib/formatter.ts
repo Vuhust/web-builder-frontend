@@ -44,9 +44,14 @@ export function getGoogleMapsLink(lat: number, lng: number): string {
   return `https://www.google.com/maps?q=${lat},${lng}`;
 }
 
-export function getGoogleMapsEmbedUrlFromAddress(address: string): string {
+export function getGoogleMapsEmbedUrlFromAddress(
+  address: string,
+  bust?: number | string
+): string {
   const q = encodeURIComponent(address);
-  return `https://maps.google.com/maps?q=${q}&hl=vi&z=16&output=embed`;
+  const extra = bust != null ? `&_=${encodeURIComponent(String(bust))}` : "";
+  // Query-by-address embed (no API key). Bust forces reload when reopening modal.
+  return `https://maps.google.com/maps?q=${q}&hl=vi&z=16&ie=UTF8&output=embed${extra}`;
 }
 
 export function getGoogleMapsLinkFromAddress(address: string): string {

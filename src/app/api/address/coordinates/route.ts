@@ -3,7 +3,8 @@ import { getCoordinatesForWard } from "@/lib/address-data";
 
 export async function GET(request: NextRequest) {
   const wardCode = request.nextUrl.searchParams.get("wardCode");
-  const provinceCode = request.nextUrl.searchParams.get("provinceCode") || undefined;
+  const provinceCode =
+    request.nextUrl.searchParams.get("provinceCode") || undefined;
 
   if (!wardCode) {
     return NextResponse.json(

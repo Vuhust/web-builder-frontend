@@ -1,100 +1,156 @@
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
-import { productService } from "@/services/product.service";
-import { orderService } from "@/services/order.service";
 import { Loading } from "@/components/common/Loading";
-import { formatPrice, formatDate } from "@/lib/formatter";
-import { products as allProducts } from "@/lib/mock-data";
-import { Package, ShoppingBag, Users, TrendingUp } from "lucide-react";
+import { Button } from "@/components/common/Button";
+import { useLocale, useTranslations } from "next-intl";
+import { FileText, ImageIcon, Plus, ArrowRight, Globe } from "lucide-react";
+import { fetchSites } from "@/features/pages/api";
+
+type PageItem = {
+  slug: string;
+  title: string;
+  updatedAt: string;
+  editPath: string | null;
+  previewPath: string | null;
+  publicPath: string | null;
+  isSection?: boolean;
+  siteSlug?: string;
+};
 
 export default function AdminPage() {
-  const { data: productData, isLoading: productsLoading } = useQuery({
-    queryKey: ["admin-products"],
-    queryFn: () => productService.getProducts({ pageSize: 100 }),
+  const t = useTranslations();
+  const locale = useLocale();
+  const dateLocale = locale === "vi" ? "vi-VN" : "en-US";
+
+  const { data: sites, isLoading: sitesLoading } = useQuery({
+    queryKey: ["sites"],
+    queryFn: fetchSites,
   });
 
-  const { data: orders, isLoading: ordersLoading } = useQuery({
-    queryKey: ["admin-orders"],
-    queryFn: orderService.getOrders,
+  const primarySite = sites?.[0]?.slug || "default";
+
+  const { data: pages, isLoading } = useQuery({
+    queryKey: ["pages-all", primarySite],
+    queryFn: async () => {
+      const res = await fetch(
+        `/api/pages?site=${encodeURIComponent(primarySite)}`
+      );
+      const json = await res.json();
+      if (!json.success) throw new Error(json.message || "Load failed");
+      return (json.data as PageItem[]).filter((p) => !p.isSection);
+    },
+    enabled: Boolean(sites?.length),
   });
 
-  if (productsLoading || ordersLoading) {
-    return <Loading className="py-32" text="Đang tải..." />;
+  if (sitesLoading || isLoading) {
+    return <Loading className="py-32" text={t("common.loading")} />;
   }
 
-  const totalRevenue = orders?.reduce((sum, o) => sum + o.total, 0) || 0;
-
-  const stats = [
-    { label: "Sản phẩm", value: allProducts.length, icon: ShoppingBag, color: "from-primary-500 to-primary-600" },
-    { label: "Đơn hàng", value: orders?.length || 0, icon: Package, color: "from-accent-500 to-accent-600" },
-    { label: "Doanh thu", value: formatPrice(totalRevenue), icon: TrendingUp, color: "from-green-500 to-green-600" },
-    { label: "Khách hàng", value: "Demo", icon: Users, color: "from-purple-500 to-purple-600" },
-  ];
+  const recent = (pages || []).slice(0, 5);
+  const pagesHref = `/admin/pages?site=${encodeURIComponent(primarySite)}`;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-      <h1 className="text-3xl font-bold text-slate-900">Admin Dashboard</h1>
-      <p className="mt-1 text-slate-500">Quản lý cửa hàng KILIG CHARM</p>
+    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6">
+      <h1 className="text-3xl font-bold text-slate-900">{t("app.name")}</h1>
+      <p className="mt-1 text-slate-500">{t("app.tagline")}</p>
 
-      <div className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-        {stats.map((stat) => (
-          <div key={stat.label} className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-            <div className={`inline-flex rounded-xl bg-gradient-to-br ${stat.color} p-3`}>
-              <stat.icon className="h-6 w-6 text-white" />
-            </div>
-            <p className="mt-4 text-2xl font-bold text-slate-900">{stat.value}</p>
-            <p className="text-sm text-slate-500">{stat.label}</p>
-          </div>
-        ))}
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <Link
+          href="/admin/sites"
+          className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 transition hover:ring-pink-200"
+        >
+          <Globe className="h-8 w-8 text-pink-600" />
+          <h2 className="mt-4 font-bold text-slate-900">{t("home.sitesTitle")}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t("home.sitesDesc")}</p>
+        </Link>
+        <Link
+          href={pagesHref}
+          className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 transition hover:ring-pink-200"
+        >
+          <FileText className="h-8 w-8 text-pink-600" />
+          <h2 className="mt-4 font-bold text-slate-900">{t("home.pagesTitle")}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t("home.pagesDesc")}</p>
+        </Link>
+        <Link
+          href="/admin/media"
+          className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100 transition hover:ring-pink-200"
+        >
+          <ImageIcon className="h-8 w-8 text-pink-600" />
+          <h2 className="mt-4 font-bold text-slate-900">{t("home.mediaTitle")}</h2>
+          <p className="mt-1 text-sm text-slate-500">{t("home.mediaDesc")}</p>
+        </Link>
       </div>
 
-      <div className="mt-12 grid gap-8 lg:grid-cols-2">
-        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-          <h2 className="text-lg font-semibold text-slate-900">Sản phẩm</h2>
-          <div className="mt-4 max-h-96 overflow-y-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-slate-100 text-left text-slate-500">
-                  <th className="pb-3">Mã</th>
-                  <th className="pb-3">Tên</th>
-                  <th className="pb-3 text-right">Giá</th>
-                </tr>
-              </thead>
-              <tbody>
-                {productData?.data.map((p) => (
-                  <tr key={p.id} className="border-b border-slate-50">
-                    <td className="py-3 font-medium text-primary-600">{p.code}</td>
-                    <td className="py-3 text-slate-700 truncate max-w-[200px]">{p.name}</td>
-                    <td className="py-3 text-right font-medium">{formatPrice(p.price)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div className="rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-100">
-          <h2 className="text-lg font-semibold text-slate-900">Đơn hàng gần đây</h2>
-          {!orders?.length ? (
-            <p className="mt-4 text-sm text-slate-500">Chưa có đơn hàng.</p>
-          ) : (
-            <div className="mt-4 space-y-3 max-h-96 overflow-y-auto">
-              {orders.map((order) => (
-                <div key={order.id} className="rounded-xl bg-slate-50 p-4">
-                  <div className="flex justify-between">
-                    <span className="font-medium text-slate-900">{order.id}</span>
-                    <span className="font-bold text-primary-600">{formatPrice(order.total)}</span>
-                  </div>
-                  <p className="mt-1 text-xs text-slate-500">
-                    {order.address.fullName} · {formatDate(order.createdAt)}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
+      <div className="mt-4">
+        <Link
+          href="/admin/sites"
+          className="inline-flex items-center gap-2 rounded-2xl bg-slate-900 px-6 py-4 text-white shadow-sm transition hover:bg-slate-800"
+        >
+          <Plus className="h-5 w-5" />
+          <span>
+            <span className="block font-bold">{t("home.createTitle")}</span>
+            <span className="block text-sm text-slate-300">
+              {t("home.createDesc")}
+            </span>
+          </span>
+        </Link>
       </div>
+
+      <section className="mt-12">
+        <div className="flex items-center justify-between">
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
+            {t("home.recent")}
+          </h2>
+          <Link href={pagesHref} className="text-sm text-pink-600 hover:underline">
+            {t("home.viewAll")}
+          </Link>
+        </div>
+        <div className="mt-3 space-y-2">
+          {recent.map((page) => (
+            <div
+              key={page.slug}
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white px-4 py-3 ring-1 ring-slate-100"
+            >
+              <div>
+                <p className="font-medium text-slate-900">{page.title}</p>
+                <p className="text-xs text-slate-400">
+                  {page.publicPath || `/w/${primarySite}/p/${page.slug}`} ·{" "}
+                  {new Date(page.updatedAt).toLocaleString(dateLocale)}
+                </p>
+              </div>
+              <div className="flex gap-2">
+                {page.editPath ? (
+                  <Link href={page.editPath}>
+                    <Button size="sm">{t("common.edit")}</Button>
+                  </Link>
+                ) : null}
+                {page.previewPath ? (
+                  <Link href={page.previewPath} target="_blank">
+                    <Button size="sm" variant="outline">
+                      {t("common.preview")}
+                    </Button>
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          ))}
+          {!recent.length ? (
+            <p className="py-8 text-center text-sm text-slate-500">
+              {t("home.empty")}{" "}
+              <Link href="/admin/sites" className="text-pink-600">
+                /admin/sites
+              </Link>
+            </p>
+          ) : null}
+        </div>
+      </section>
+
+      <p className="mt-10 flex items-center gap-2 text-sm text-slate-400">
+        <ArrowRight className="h-4 w-4" />
+        {t("home.workflow")}
+      </p>
     </div>
   );
 }
