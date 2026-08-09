@@ -6,7 +6,7 @@ import { Input } from "@/components/common/Input";
 import { Button } from "@/components/common/Button";
 import { Modal } from "@/components/common/Modal";
 import { SearchableSelect } from "@/components/common/SearchableSelect";
-import { MapPicker } from "@/features/checkout/components/MapPicker";
+import dynamic from "next/dynamic";
 import { MapPin, ExternalLink } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import type { Address } from "@/types";
@@ -17,6 +17,12 @@ import {
 } from "@/lib/formatter";
 import { validateAddress } from "@/lib/validator";
 import { useTranslations } from "next-intl";
+
+const MapPicker = dynamic(
+  () =>
+    import("@/features/checkout/components/MapPicker").then((m) => m.MapPicker),
+  { ssr: false }
+);
 
 interface AddressFormProps {
   onSubmit: (address: Omit<Address, "id">) => void;

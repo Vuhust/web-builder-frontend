@@ -79,26 +79,36 @@ function BuilderInner() {
             title: (nextData.root as { props?: { title?: string } })?.props?.title,
           }),
         });
-        const json = await res.json();
+        const text = await res.text();
+        let json: { success?: boolean; message?: string; data?: PagePayload & { updatedAt?: string; publicPath?: string } };
+        try {
+          json = JSON.parse(text);
+        } catch {
+          throw new Error(
+            res.ok
+              ? t("builder.saveFailed")
+              : `Save failed (${res.status})`
+          );
+        }
         if (!json.success) throw new Error(json.message || "Save failed");
         setPageMeta((prev) =>
           prev
             ? {
                 ...prev,
-                updatedAt: json.data.updatedAt,
+                updatedAt: json.data?.updatedAt,
                 menuLabel: label,
                 enabled: isEnabled,
-                publicPath: json.data.publicPath,
+                publicPath: json.data?.publicPath,
               }
             : prev
         );
         setStatus(
           silent
             ? t("builder.autoSaved", {
-                time: new Date(json.data.updatedAt).toLocaleTimeString(dateLocale),
+                time: new Date(json.data!.updatedAt!).toLocaleTimeString(dateLocale),
               })
             : t("builder.published", {
-                time: new Date(json.data.updatedAt).toLocaleString(dateLocale),
+                time: new Date(json.data!.updatedAt!).toLocaleString(dateLocale),
               })
         );
       } catch (err) {
@@ -145,7 +155,20 @@ function BuilderInner() {
     setPageMeta(null);
     setError("");
     fetch(apiPage)
-      .then((r) => r.json())
+      .then(async (r) => {
+        const text = await r.text();
+        try {
+          return JSON.parse(text) as {
+            success: boolean;
+            message?: string;
+            data: PagePayload & { data: Data };
+          };
+        } catch {
+          throw new Error(
+            r.ok ? t("builder.loadFailed") : `Load failed (${r.status})`
+          );
+        }
+      })
       .then((json) => {
         if (!json.success) throw new Error(json.message || "Load failed");
         setPageMeta({
@@ -161,7 +184,7 @@ function BuilderInner() {
         setEnabled(json.data.enabled);
       })
       .catch((err: Error) => setError(err.message));
-  }, [slug, apiPage]);
+  }, [slug, apiPage, t]);
 
   useEffect(() => {
     return () => {
