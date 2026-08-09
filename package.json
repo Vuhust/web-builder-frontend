@@ -7,15 +7,16 @@
     "build": "node scripts/sync-i18n.mjs && node scripts/build-vietnam-address.mjs && next build",
     "build:address": "node scripts/build-vietnam-address.mjs",
     "i18n:sync": "node scripts/sync-i18n.mjs",
+    "db:seed:export": "node scripts/export-db-seed.mjs",
     "start": "node scripts/sync-i18n.mjs && next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@libsql/client": "^0.17.4",
     "@puckeditor/core": "^0.22.4",
     "@tanstack/react-query": "^5.101.2",
     "axios": "^1.18.1",
-    "better-sqlite3": "^13.0.3",
     "clsx": "^2.1.1",
     "jszip": "^3.10.1",
     "leaflet": "^1.9.4",
@@ -28,7 +29,6 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.2",
-    "@types/better-sqlite3": "^9.6.0",
     "@types/jszip": "^3.4.0",
     "@types/leaflet": "^1.9.22",
     "@types/node": "^26.1.0",

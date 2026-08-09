@@ -61,6 +61,8 @@ next-env.d.ts
 # local sqlite db (created at runtime)
 data/*.sqlite
 data/*.sqlite-*
+!data/seed.json
+!data/.gitkeep
 
 # uploaded media
 public/uploads/*

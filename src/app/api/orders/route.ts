@@ -26,7 +26,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const order = createOrder({
+    const order = await createOrder({
       ...address,
       phone: normalizeVietnamPhone(address.phone),
     });

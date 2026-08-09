@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { getPage, getPagePathSegments, pagePublicPath } from "@/lib/db";
+import { getPage, getPagePathSegments, pagePublicPath, listPages } from "@/lib/db";
 import { SitePublicPageClient } from "./SitePublicPageClient";
 
 type Ctx = { params: Promise<{ site: string; path: string[] }> };
@@ -11,16 +11,17 @@ export default async function SitePublicPage({ params }: Ctx) {
   }
 
   const leaf = segments[segments.length - 1];
-  const page = getPage(site, leaf);
+  const page = await getPage(site, leaf);
   if (!page || page.isSection) notFound();
 
   if (page.isHome) {
     redirect(`/w/${site}`);
   }
 
-  const expected = getPagePathSegments(site, page.slug);
+  const all = await listPages(site);
+  const expected = await getPagePathSegments(site, page.slug);
   if (expected.join("/") !== segments.join("/")) {
-    const canonical = pagePublicPath(site, page);
+    const canonical = pagePublicPath(site, page, all);
     if (canonical) redirect(canonical);
     notFound();
   }

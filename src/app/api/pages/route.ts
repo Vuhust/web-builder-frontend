@@ -12,7 +12,9 @@ import {
 
 export const dynamic = "force-dynamic";
 
-function requireSite(request: NextRequest): string | NextResponse {
+async function requireSite(
+  request: NextRequest
+): Promise<string | NextResponse> {
   const site = request.nextUrl.searchParams.get("site");
   if (!site) {
     return NextResponse.json(
@@ -20,7 +22,7 @@ function requireSite(request: NextRequest): string | NextResponse {
       { status: 400 }
     );
   }
-  if (!getSite(site)) {
+  if (!(await getSite(site))) {
     return NextResponse.json(
       { success: false, message: "Website not found" },
       { status: 404 }
@@ -30,33 +32,34 @@ function requireSite(request: NextRequest): string | NextResponse {
 }
 
 export async function GET(request: NextRequest) {
-  const siteOrErr = requireSite(request);
+  const siteOrErr = await requireSite(request);
   if (siteOrErr instanceof NextResponse) return siteOrErr;
   const siteSlug = siteOrErr;
 
-  const pages = listPages(siteSlug).map((p) => ({
+  const raw = await listPages(siteSlug);
+  const pages = raw.map((p) => ({
     ...p,
     kind: p.isSection ? "section" : "site",
-    ...pageAdminPaths(siteSlug, p),
+    ...pageAdminPaths(siteSlug, p, raw),
   }));
   return NextResponse.json({
     success: true,
     data: pages,
     siteSlug,
-    navTree: buildNavTree(siteSlug, pages),
+    navTree: await buildNavTree(siteSlug, raw),
     templates: LAYOUT_TEMPLATES,
   });
 }
 
 export async function POST(request: NextRequest) {
-  const siteOrErr = requireSite(request);
+  const siteOrErr = await requireSite(request);
   if (siteOrErr instanceof NextResponse) return siteOrErr;
   const siteSlug = siteOrErr;
 
   try {
     const body = await request.json();
     const template = body.template as LayoutTemplateId | undefined;
-    const page = createPage({
+    const page = await createPage({
       siteSlug,
       slug: body.slug,
       title: body.title,
@@ -68,11 +71,12 @@ export async function POST(request: NextRequest) {
       template,
       cloneFrom: body.cloneFrom,
     });
+    const all = await listPages(siteSlug);
     return NextResponse.json({
       success: true,
       data: {
         ...page,
-        ...pageAdminPaths(siteSlug, page),
+        ...pageAdminPaths(siteSlug, page, all),
       },
     });
   } catch (err) {
@@ -86,9 +90,8 @@ export async function POST(request: NextRequest) {
   }
 }
 
-/** Reorder site pages: { order: string[] } */
 export async function PATCH(request: NextRequest) {
-  const siteOrErr = requireSite(request);
+  const siteOrErr = await requireSite(request);
   if (siteOrErr instanceof NextResponse) return siteOrErr;
   const siteSlug = siteOrErr;
 
@@ -100,8 +103,11 @@ export async function PATCH(request: NextRequest) {
         { status: 400 }
       );
     }
-    reorderPages(siteSlug, body.order.map(String));
-    return NextResponse.json({ success: true, data: listPages(siteSlug) });
+    await reorderPages(siteSlug, body.order.map(String));
+    return NextResponse.json({
+      success: true,
+      data: await listPages(siteSlug),
+    });
   } catch (err) {
     return NextResponse.json(
       {

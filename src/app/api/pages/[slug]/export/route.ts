@@ -14,7 +14,9 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
-function requireSite(request: NextRequest): string | NextResponse {
+async function requireSite(
+  request: NextRequest
+): Promise<string | NextResponse> {
   const site = request.nextUrl.searchParams.get("site");
   if (!site) {
     return NextResponse.json(
@@ -22,7 +24,7 @@ function requireSite(request: NextRequest): string | NextResponse {
       { status: 400 }
     );
   }
-  if (!getSite(site)) {
+  if (!(await getSite(site))) {
     return NextResponse.json(
       { success: false, message: "Website not found" },
       { status: 404 }
@@ -32,14 +34,14 @@ function requireSite(request: NextRequest): string | NextResponse {
 }
 
 export async function GET(request: NextRequest, context: Ctx) {
-  const siteOrErr = requireSite(request);
+  const siteOrErr = await requireSite(request);
   if (siteOrErr instanceof NextResponse) return siteOrErr;
   const siteSlug = siteOrErr;
   const { slug } = await context.params;
   const format = request.nextUrl.searchParams.get("format") || "json";
 
   if (format === "json") {
-    const payload = exportPageJson(siteSlug, slug);
+    const payload = await exportPageJson(siteSlug, slug);
     if (!payload) {
       return NextResponse.json(
         { success: false, message: "Page not found" },
@@ -55,9 +57,8 @@ export async function GET(request: NextRequest, context: Ctx) {
     });
   }
 
-  // html | zip → ZIP with index.html + assets/* (plain files, no base64)
   if (format === "html" || format === "zip") {
-    const page = getPage(siteSlug, slug);
+    const page = await getPage(siteSlug, slug);
     if (!page || page.isSection) {
       return NextResponse.json(
         { success: false, message: "Page not found" },
@@ -65,9 +66,9 @@ export async function GET(request: NextRequest, context: Ctx) {
       );
     }
 
-    const navTree = buildNavTree(siteSlug, listPages(siteSlug));
-    const homeSlug =
-      listPages(siteSlug).find((p) => p.isHome)?.slug || "home";
+    const allPages = await listPages(siteSlug);
+    const navTree = await buildNavTree(siteSlug, allPages);
+    const homeSlug = allPages.find((p) => p.isHome)?.slug || "home";
 
     const { html, assets, entryName } = puckDataToHtmlBundle({
       title: page.title,

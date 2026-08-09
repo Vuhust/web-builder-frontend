@@ -13,7 +13,7 @@ type Ctx = { params: Promise<{ site: string }> };
 
 export async function GET(_request: NextRequest, context: Ctx) {
   const { site: siteSlug } = await context.params;
-  const site = getSite(siteSlug);
+  const site = await getSite(siteSlug);
   if (!site) {
     return NextResponse.json(
       { success: false, message: "Website not found" },
@@ -24,7 +24,7 @@ export async function GET(_request: NextRequest, context: Ctx) {
     success: true,
     data: {
       ...site,
-      pageCount: countPages(site.slug),
+      pageCount: await countPages(site.slug),
       homePath: publicHomePath(site.slug),
       pagesAdminPath: `/admin/pages?site=${encodeURIComponent(site.slug)}`,
     },
@@ -35,12 +35,12 @@ export async function PATCH(request: NextRequest, context: Ctx) {
   const { site: siteSlug } = await context.params;
   try {
     const body = await request.json();
-    const site = updateSite(siteSlug, { name: body.name });
+    const site = await updateSite(siteSlug, { name: body.name });
     return NextResponse.json({
       success: true,
       data: {
         ...site,
-        pageCount: countPages(site.slug),
+        pageCount: await countPages(site.slug),
         homePath: publicHomePath(site.slug),
         pagesAdminPath: `/admin/pages?site=${encodeURIComponent(site.slug)}`,
       },
@@ -59,7 +59,7 @@ export async function PATCH(request: NextRequest, context: Ctx) {
 export async function DELETE(_request: NextRequest, context: Ctx) {
   const { site: siteSlug } = await context.params;
   try {
-    const ok = deleteSite(siteSlug);
+    const ok = await deleteSite(siteSlug);
     if (!ok) {
       return NextResponse.json(
         { success: false, message: "Website not found" },

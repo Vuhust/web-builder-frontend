@@ -7,6 +7,7 @@ import {
   getSite,
   pageAdminPaths,
   pagePublicPath,
+  listPages,
 } from "@/lib/db";
 import type { Data } from "@puckeditor/core";
 
@@ -14,7 +15,9 @@ export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ slug: string }> };
 
-function requireSite(request: NextRequest): string | NextResponse {
+async function requireSite(
+  request: NextRequest
+): Promise<string | NextResponse> {
   const site = request.nextUrl.searchParams.get("site");
   if (!site) {
     return NextResponse.json(
@@ -22,7 +25,7 @@ function requireSite(request: NextRequest): string | NextResponse {
       { status: 400 }
     );
   }
-  if (!getSite(site)) {
+  if (!(await getSite(site))) {
     return NextResponse.json(
       { success: false, message: "Website not found" },
       { status: 404 }
@@ -32,28 +35,29 @@ function requireSite(request: NextRequest): string | NextResponse {
 }
 
 export async function GET(request: NextRequest, context: Ctx) {
-  const siteOrErr = requireSite(request);
+  const siteOrErr = await requireSite(request);
   if (siteOrErr instanceof NextResponse) return siteOrErr;
   const siteSlug = siteOrErr;
   const { slug } = await context.params;
-  const page = getPage(siteSlug, slug);
+  const page = await getPage(siteSlug, slug);
   if (!page) {
     return NextResponse.json(
       { success: false, message: "Page not found" },
       { status: 404 }
     );
   }
+  const all = await listPages(siteSlug);
   return NextResponse.json({
     success: true,
     data: {
       ...page,
-      publicPath: pagePublicPath(siteSlug, page),
+      publicPath: pagePublicPath(siteSlug, page, all),
     },
   });
 }
 
 export async function PUT(request: NextRequest, context: Ctx) {
-  const siteOrErr = requireSite(request);
+  const siteOrErr = await requireSite(request);
   if (siteOrErr instanceof NextResponse) return siteOrErr;
   const siteSlug = siteOrErr;
   const { slug } = await context.params;
@@ -68,7 +72,7 @@ export async function PUT(request: NextRequest, context: Ctx) {
   }
 
   try {
-    const page = savePage(siteSlug, slug, {
+    const page = await savePage(siteSlug, slug, {
       data,
       title: body.title,
       menuLabel: body.menuLabel,
@@ -76,11 +80,12 @@ export async function PUT(request: NextRequest, context: Ctx) {
       showInNav: body.showInNav,
       sortOrder: body.sortOrder,
     });
+    const all = await listPages(siteSlug);
     return NextResponse.json({
       success: true,
       data: {
         ...page,
-        publicPath: pagePublicPath(siteSlug, page),
+        publicPath: pagePublicPath(siteSlug, page, all),
       },
     });
   } catch (err) {
@@ -94,15 +99,14 @@ export async function PUT(request: NextRequest, context: Ctx) {
   }
 }
 
-/** Meta-only update (nav visibility / labels) without Puck body. */
 export async function PATCH(request: NextRequest, context: Ctx) {
-  const siteOrErr = requireSite(request);
+  const siteOrErr = await requireSite(request);
   if (siteOrErr instanceof NextResponse) return siteOrErr;
   const siteSlug = siteOrErr;
   const { slug } = await context.params;
   try {
     const body = await request.json();
-    const page = updatePageMeta(siteSlug, slug, {
+    const page = await updatePageMeta(siteSlug, slug, {
       title: body.title,
       menuLabel: body.menuLabel,
       enabled: body.enabled,
@@ -112,11 +116,12 @@ export async function PATCH(request: NextRequest, context: Ctx) {
       isSection: body.isSection,
       isHome: body.isHome,
     });
+    const all = await listPages(siteSlug);
     return NextResponse.json({
       success: true,
       data: {
         ...page,
-        ...pageAdminPaths(siteSlug, page),
+        ...pageAdminPaths(siteSlug, page, all),
       },
     });
   } catch (err) {
@@ -131,12 +136,12 @@ export async function PATCH(request: NextRequest, context: Ctx) {
 }
 
 export async function DELETE(request: NextRequest, context: Ctx) {
-  const siteOrErr = requireSite(request);
+  const siteOrErr = await requireSite(request);
   if (siteOrErr instanceof NextResponse) return siteOrErr;
   const siteSlug = siteOrErr;
   const { slug } = await context.params;
   try {
-    const ok = deletePage(siteSlug, slug);
+    const ok = await deletePage(siteSlug, slug);
     if (!ok) {
       return NextResponse.json(
         { success: false, message: "Page not found" },

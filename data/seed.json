@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "exportedAt": "2026-08-09T13:25:07.146Z",
+  "sites": [
+    {
+      "slug": "default",
+      "name": "Website mặc định",
+      "created_at": "2026-08-09T12:28:13.799Z"
+    },
+    {
+      "slug": "demo-b",
+      "name": "Demo B",
+      "created_at": "2026-08-09T12:31:09.713Z"
+    },
+    {
+      "slug": "demo-a",
+      "name": "Demo A",
+      "created_at": "2026-08-09T12:31:17.474Z"
+    },
+    {
+      "slug": "adsada",
+      "name": "abc_1",
+      "created_at": "2026-08-09T13:05:10.567Z"
+    }
+  ],
+  "pages": [
+    {
+      "site_slug": "adsada",
+      "slug": "home",
+      "title": "Trang chủ",
+      "menu_label": "Trang chủ",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 10,
+      "parent_slug": null,
+      "is_section": 0,
+      "is_home": 1,
+      "data": "{\"root\":{\"props\":{\"title\":\"Trang chủ\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786280710567-zsngqji\",\"title\":\"Website của bạn\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786280710567-nhgqohz\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786280710568-eqcauqu\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}]}",
+      "updated_at": "2026-08-09T13:05:10.567Z"
+    },
+    {
+      "site_slug": "default",
+      "slug": "home",
+      "title": "Trang chủ",
+      "menu_label": "Trang chủ",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 10,
+      "parent_slug": null,
+      "is_section": 0,
+      "is_home": 1,
+      "data": "{\"root\":{\"props\":{\"title\":\"Trang chủ\"}},\"content\":[{\"type\":\"Card\",\"props\":{\"title\":\"cart cua toi qua tuyet voi\",\"description\":\"Card description\",\"imageUrl\":\"/uploads/1786267907100-3f69571d.jpg\",\"href\":\"/admin/pages\",\"padding\":\"16px\",\"id\":\"Card-78858d99-fb28-481f-964a-40f6d1e61b19\"}},{\"type\":\"CTA\",\"props\":{\"title\":\"Call to action\",\"description\":\"Thêm mô tả ngắn cho CTA.\",\"buttonLabel\":\"Tìm hiểu thêm\",\"buttonHref\":\"/w/default/p/test\",\"padding\":\"48px\",\"id\":\"CTA-9812a3c1-8876-4a67-84bb-12de0987313c\"}},{\"type\":\"OrderForm\",\"props\":{\"title\":\"Đặt hàng\",\"description\":\"Nhập thông tin giao hàng. Thanh toán khi nhận hàng (COD).\",\"submitLabel\":\"Gửi đơn hàng\",\"successMessage\":\"\",\"padding\":\"32px\",\"id\":\"OrderForm-bcd99b56-da95-4568-9e1a-31a7d6024c8f\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786159409917-9acyd4l\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786159409917-m5gezf3\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}],\"zones\":{}}",
+      "updated_at": "2026-08-09T12:52:37.450Z"
+    },
+    {
+      "site_slug": "default",
+      "slug": "dai-ly-mien-nam",
+      "title": "Đại lý miền nam",
+      "menu_label": "Đại lý 1",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 20,
+      "parent_slug": null,
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"Đại lý miền nam\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786266360850-l8xd6tb\",\"title\":\"Đại lý miền nam sẵn sàng phục vụ quý khách\",\"subtitle\":\"web come to ourr web site\",\"description\":\"year so predi good\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786266360850-g2ztv5m\",\"text\":\"sub page\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786266360850-sts76u6\",\"title\":\"Bạn đã sẵn sàng hoạt động chưa \",\"description\":\"live export for ours\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}],\"zones\":{}}",
+      "updated_at": "2026-08-09T09:09:13.597Z"
+    },
+    {
+      "site_slug": "default",
+      "slug": "test",
+      "title": "test ",
+      "menu_label": "test ",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 40,
+      "parent_slug": "dai-ly-mien-nam",
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"test \"}},\"content\":[{\"type\":\"Heading\",\"props\":{\"id\":\"1786272191387-3ioapjg\",\"text\":\"test \",\"level\":\"h1\",\"align\":\"center\",\"padding\":\"32px\"}},{\"type\":\"Columns\",\"props\":{\"id\":\"1786272191387-uqx3sig\",\"columns\":\"2\",\"gap\":\"24px\",\"padding\":\"16px\"}},{\"type\":\"Space\",\"props\":{\"size\":\"24px\",\"id\":\"Space-c0f2bf46-d01e-46bc-a125-7987d296eefd\"}},{\"type\":\"Divider\",\"props\":{\"style\":\"solid\",\"padding\":\"16px\",\"id\":\"Divider-59d61ccc-0805-4ba4-b8af-f553dd276808\"}},{\"type\":\"Flex\",\"props\":{\"justify\":\"flex-start\",\"gap\":\"16px\",\"padding\":\"16px\",\"id\":\"Flex-f762cbc5-58d0-4974-bb64-6c31df2d5337\"}},{\"type\":\"Card\",\"props\":{\"title\":\"Card title\",\"description\":\"Card description\",\"imageUrl\":\"\",\"href\":\"#\",\"padding\":\"16px\",\"id\":\"Card-ce63e432-4e82-4e83-b407-d521e9bfb9ba\"}},{\"type\":\"Hero\",\"props\":{\"title\":\"Hero title\",\"subtitle\":\"Subtitle\",\"description\":\"Short description\",\"imageUrl\":\"\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\",\"id\":\"Hero-0c45209a-81f4-44ac-a87e-a68a24c134f5\"}},{\"type\":\"Placeholder\",\"props\":{\"label\":\"Nội dung sắp tới\",\"height\":\"120px\",\"id\":\"Placeholder-6318b5b0-fd13-4352-99dd-d43d18e9e5db\"}},{\"type\":\"Flex\",\"props\":{\"justify\":\"flex-start\",\"gap\":\"16px\",\"padding\":\"16px\",\"id\":\"Flex-55537806-944a-4f5b-80bb-4607349045e4\"}}],\"zones\":{\"1786272191387-uqx3sig:col-0\":[],\"1786272191387-uqx3sig:col-1\":[],\"Flex-f762cbc5-58d0-4974-bb64-6c31df2d5337:flex\":[{\"type\":\"Text\",\"props\":{\"text\":\"Write your text here...\",\"size\":\"m\",\"align\":\"left\",\"padding\":\"16px\",\"id\":\"Text-b576d15a-b95e-4271-9d1c-462091238762\"}},{\"type\":\"Text\",\"props\":{\"text\":\"Write your text here...\",\"size\":\"m\",\"align\":\"left\",\"padding\":\"16px\",\"id\":\"Text-7cb9f5a0-6414-463d-906b-6a3d7e29bca2\"}}],\"Flex-55537806-944a-4f5b-80bb-4607349045e4:flex\":[]}}",
+      "updated_at": "2026-08-09T11:12:12.466Z"
+    },
+    {
+      "site_slug": "default",
+      "slug": "cart-link",
+      "title": "cart-link",
+      "menu_label": "cart-link",
+      "enabled": 1,
+      "show_in_nav": 0,
+      "sort_order": 50,
+      "parent_slug": "test",
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"cart-link\"}},\"content\":[{\"type\":\"CTA\",\"props\":{\"id\":\"1786273770689-avcy198\",\"title\":\"new page\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}],\"zones\":{}}",
+      "updated_at": "2026-08-09T12:52:42.661Z"
+    },
+    {
+      "site_slug": "default",
+      "slug": "dieu-khien",
+      "title": "điều khiển",
+      "menu_label": "điều khiển",
+      "enabled": 1,
+      "show_in_nav": 0,
+      "sort_order": 60,
+      "parent_slug": "cart-link",
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"điều khiển\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786273913186-clr7c9u\",\"title\":\"Điều khiển của tôi\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"OrderForm\",\"props\":{\"title\":\"Đặt hàng\",\"description\":\"Nhập thông tin giao hàng. Thanh toán khi nhận hàng (COD).\",\"submitLabel\":\"Gửi đơn hàng\",\"successMessage\":\"\",\"padding\":\"32px\",\"id\":\"OrderForm-e717ec6c-22aa-464f-803b-3027bcb48bbf\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786273913186-k2wq7ti\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786273913186-odbx45b\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}],\"zones\":{}}",
+      "updated_at": "2026-08-09T12:52:44.028Z"
+    },
+    {
+      "site_slug": "default",
+      "slug": "init-test-page",
+      "title": "Init Test",
+      "menu_label": "Init",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 70,
+      "parent_slug": null,
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"Init Test\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786280603372-5ktw7qj\",\"title\":\"Website của bạn\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786280603372-ab46ngv\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786280603372-bc0i95y\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}]}",
+      "updated_at": "2026-08-09T13:03:23.372Z"
+    },
+    {
+      "site_slug": "demo-a",
+      "slug": "home",
+      "title": "Trang chủ",
+      "menu_label": "Trang chủ",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 10,
+      "parent_slug": null,
+      "is_section": 0,
+      "is_home": 1,
+      "data": "{\"root\":{\"props\":{\"title\":\"Trang chủ\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786278677474-bk0g97p\",\"title\":\"Website của bạn\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786278677474-v8x9i90\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786278677474-x73ylna\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}]}",
+      "updated_at": "2026-08-09T12:31:17.474Z"
+    },
+    {
+      "site_slug": "demo-a",
+      "slug": "pricing",
+      "title": "Pricing A",
+      "menu_label": "Pricing A",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 20,
+      "parent_slug": null,
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"Pricing A\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786278677474-5g9c3e0\",\"title\":\"Website của bạn\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786278677474-ycgltic\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786278677474-6emfia7\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}]}",
+      "updated_at": "2026-08-09T12:31:17.474Z"
+    },
+    {
+      "site_slug": "demo-b",
+      "slug": "home",
+      "title": "Trang chủ",
+      "menu_label": "Trang chủ",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 10,
+      "parent_slug": null,
+      "is_section": 0,
+      "is_home": 1,
+      "data": "{\"root\":{\"props\":{\"title\":\"Trang chủ\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786278669713-lmq4dac\",\"title\":\"Website của bạn\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786278669713-avx54e2\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786278669713-dmou72g\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}]}",
+      "updated_at": "2026-08-09T12:31:09.713Z"
+    },
+    {
+      "site_slug": "demo-b",
+      "slug": "about",
+      "title": "About B",
+      "menu_label": "About B",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 20,
+      "parent_slug": null,
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"About B\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786278669714-sj6hn0l\",\"title\":\"Website của bạn\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786278669714-29jiqke\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786278669714-zcw31pk\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}]}",
+      "updated_at": "2026-08-09T12:31:09.714Z"
+    },
+    {
+      "site_slug": "demo-b",
+      "slug": "child-1",
+      "title": "Child 1",
+      "menu_label": "Child 1",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 30,
+      "parent_slug": "about",
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"Child 1\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786279215195-50m2t6g\",\"title\":\"Website của bạn\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786279215195-d8x9ef4\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786279215195-x51omlh\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}]}",
+      "updated_at": "2026-08-09T12:40:15.195Z"
+    },
+    {
+      "site_slug": "demo-b",
+      "slug": "child-2",
+      "title": "Child 2",
+      "menu_label": "Child 2",
+      "enabled": 1,
+      "show_in_nav": 1,
+      "sort_order": 40,
+      "parent_slug": "child-1",
+      "is_section": 0,
+      "is_home": 0,
+      "data": "{\"root\":{\"props\":{\"title\":\"Child 2\"}},\"content\":[{\"type\":\"Hero\",\"props\":{\"id\":\"1786279215195-4sepbz7\",\"title\":\"Website của bạn\",\"subtitle\":\"Tạo bằng Site Builder\",\"description\":\"Kéo thả block, preview, rồi export JSON hoặc HTML.\",\"align\":\"center\",\"ctaLabel\":\"Bắt đầu\",\"ctaHref\":\"/admin/pages\",\"padding\":\"64px\"}},{\"type\":\"Text\",\"props\":{\"id\":\"1786279215195-g4x9wec\",\"text\":\"Chỉnh sửa nội dung trong Admin → Builder.\",\"align\":\"center\",\"size\":\"m\",\"padding\":\"24px\"}},{\"type\":\"CTA\",\"props\":{\"id\":\"1786279215195-06yf8ce\",\"title\":\"Sẵn sàng publish?\",\"description\":\"Bật trang và mở Live / Export.\",\"buttonLabel\":\"Về danh sách trang\",\"buttonHref\":\"/admin/pages\",\"padding\":\"48px\"}}]}",
+      "updated_at": "2026-08-09T12:40:15.195Z"
+    }
+  ],
+  "orders": [
+    {
+      "id": "ORD-1786273274059-wmzji84",
+      "full_name": "Nguyen Van A",
+      "phone": "0901234567",
+      "province_code": "01",
+      "province_name": "Ha Noi",
+      "ward_code": "00001",
+      "ward_name": "Test",
+      "street": "1 Pho Hue",
+      "note": "COD test",
+      "lat": null,
+      "lng": null,
+      "payment_method": "cod",
+      "status": "cancelled",
+      "created_at": "2026-08-09T11:01:14.059Z"
+    }
+  ]
+}
