@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState, Suspense } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import {
@@ -15,7 +15,6 @@ import { puckConfig } from "@/puck/config";
 import { PreviewFileDrop } from "@/puck/PreviewFileDrop";
 import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
-import { Suspense } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
 
@@ -27,6 +26,55 @@ type PagePayload = {
   updatedAt?: string;
   publicPath?: string;
 };
+
+/** Idle time before autosave — avoid saving mid-edit. */
+const AUTO_SAVE_IDLE_MS = 3000;
+
+const puckPlugins = [blocksPlugin(), fieldsPlugin(), outlinePlugin()];
+
+/**
+ * Isolated from toolbar status updates. Re-rendering Puck while typing
+ * remounts contentEditable and kicks the user out of the field.
+ */
+const BuilderCanvas = memo(function BuilderCanvas({
+  siteSlug,
+  slug,
+  data,
+  title,
+  publicPath,
+  onChange,
+  onPublish,
+}: {
+  siteSlug: string;
+  slug: string;
+  data: Data;
+  title: string;
+  publicPath: string;
+  onChange: (data: Data) => void;
+  onPublish: (data: Data) => void;
+}) {
+  return (
+    <div className="min-h-0 flex-1">
+      <Puck
+        key={`${siteSlug}:${slug}`}
+        config={puckConfig}
+        data={data}
+        onChange={onChange}
+        onPublish={onPublish}
+        plugins={puckPlugins}
+        overrides={{
+          preview: ({ children }) => (
+            <PreviewFileDrop>{children}</PreviewFileDrop>
+          ),
+        }}
+        headerTitle={title}
+        headerPath={publicPath}
+        height="100%"
+        iframe={{ enabled: false }}
+      />
+    </div>
+  );
+});
 
 function BuilderInner() {
   const t = useTranslations();
@@ -40,9 +88,10 @@ function BuilderInner() {
   const apiPage = `/api/pages/${slug}?${siteQ}`;
   const exportBase = `/api/pages/${slug}/export?${siteQ}`;
 
-  const [pageMeta, setPageMeta] = useState<Omit<PagePayload, "data"> | null>(null);
-  // Only set when loading a page — do NOT feed every keystroke back into <Puck data>,
-  // or contentEditable remounts and you can only edit one character / one field.
+  const [pageMeta, setPageMeta] = useState<Omit<PagePayload, "data"> | null>(
+    null
+  );
+  // Only set when loading a page — do NOT feed every keystroke back into <Puck data>.
   const [data, setData] = useState<Data | null>(null);
   const dataRef = useRef<Data | null>(null);
   const [menuLabel, setMenuLabel] = useState("");
@@ -54,6 +103,8 @@ function BuilderInner() {
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const metaRef = useRef({ menuLabel, enabled });
   const autoSaveRef = useRef(autoSave);
+  const persistInFlight = useRef(false);
+  const needsResave = useRef(false);
 
   useEffect(() => {
     metaRef.current = { menuLabel, enabled };
@@ -65,8 +116,18 @@ function BuilderInner() {
 
   const persist = useCallback(
     async (nextData: Data, silent = false) => {
-      if (!silent) setSaving(true);
-      setError("");
+      if (persistInFlight.current) {
+        if (silent) {
+          needsResave.current = true;
+          dataRef.current = nextData;
+        }
+        return;
+      }
+      persistInFlight.current = true;
+      if (!silent) {
+        setSaving(true);
+        setError("");
+      }
       try {
         const { menuLabel: label, enabled: isEnabled } = metaRef.current;
         const res = await fetch(apiPage, {
@@ -76,48 +137,70 @@ function BuilderInner() {
             data: nextData,
             menuLabel: label,
             enabled: isEnabled,
-            title: (nextData.root as { props?: { title?: string } })?.props?.title,
+            title: (nextData.root as { props?: { title?: string } })?.props
+              ?.title,
           }),
         });
         const text = await res.text();
-        let json: { success?: boolean; message?: string; data?: PagePayload & { updatedAt?: string; publicPath?: string } };
+        let json: {
+          success?: boolean;
+          message?: string;
+          data?: PagePayload & { updatedAt?: string; publicPath?: string };
+        };
         try {
           json = JSON.parse(text);
         } catch {
           throw new Error(
-            res.ok
-              ? t("builder.saveFailed")
-              : `Save failed (${res.status})`
+            res.ok ? t("builder.saveFailed") : `Save failed (${res.status})`
           );
         }
         if (!json.success) throw new Error(json.message || "Save failed");
-        setPageMeta((prev) =>
-          prev
-            ? {
-                ...prev,
-                updatedAt: json.data?.updatedAt,
-                menuLabel: label,
-                enabled: isEnabled,
-                publicPath: json.data?.publicPath,
-              }
-            : prev
-        );
-        setStatus(
-          silent
-            ? t("builder.autoSaved", {
-                time: new Date(json.data!.updatedAt!).toLocaleTimeString(dateLocale),
-              })
-            : t("builder.published", {
-                time: new Date(json.data!.updatedAt!).toLocaleString(dateLocale),
-              })
-        );
+
+        // Silent autosave: only status text — never setData / remount Puck.
+        if (silent) {
+          setStatus(
+            t("builder.autoSaved", {
+              time: new Date(
+                json.data!.updatedAt!
+              ).toLocaleTimeString(dateLocale),
+            })
+          );
+        } else {
+          setPageMeta((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  updatedAt: json.data?.updatedAt,
+                  menuLabel: label,
+                  enabled: isEnabled,
+                  publicPath: json.data?.publicPath,
+                }
+              : prev
+          );
+          setStatus(
+            t("builder.published", {
+              time: new Date(
+                json.data!.updatedAt!
+              ).toLocaleString(dateLocale),
+            })
+          );
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : t("builder.saveFailed"));
       } finally {
+        persistInFlight.current = false;
         if (!silent) setSaving(false);
+        if (silent && needsResave.current && autoSaveRef.current) {
+          needsResave.current = false;
+          if (saveTimer.current) clearTimeout(saveTimer.current);
+          saveTimer.current = setTimeout(() => {
+            const latest = dataRef.current;
+            if (latest) void persist(latest, true);
+          }, AUTO_SAVE_IDLE_MS);
+        }
       }
     },
-    [slug, siteSlug, apiPage, t, dateLocale]
+    [apiPage, t, dateLocale]
   );
 
   const handleChange = useCallback(
@@ -126,8 +209,18 @@ function BuilderInner() {
       if (!autoSaveRef.current) return;
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
-        void persist(next, true);
-      }, 1000);
+        const latest = dataRef.current;
+        if (latest) void persist(latest, true);
+      }, AUTO_SAVE_IDLE_MS);
+    },
+    [persist]
+  );
+
+  const handlePublish = useCallback(
+    (next: Data) => {
+      dataRef.current = next;
+      if (saveTimer.current) clearTimeout(saveTimer.current);
+      void persist(next, false);
     },
     [persist]
   );
@@ -150,10 +243,12 @@ function BuilderInner() {
   }, []);
 
   useEffect(() => {
+    if (saveTimer.current) clearTimeout(saveTimer.current);
     setData(null);
     dataRef.current = null;
     setPageMeta(null);
     setError("");
+    setStatus("");
     fetch(apiPage)
       .then(async (r) => {
         const text = await r.text();
@@ -214,15 +309,24 @@ function BuilderInner() {
     <div className="fixed inset-0 z-[100] flex flex-col bg-white">
       <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
         <div className="flex min-w-0 items-center gap-3">
-          <Link href={pagesHref} className="text-sm font-medium text-slate-600 hover:text-primary-600">
+          <Link
+            href={pagesHref}
+            className="text-sm font-medium text-slate-600 hover:text-primary-600"
+          >
             {t("builder.pages")}
           </Link>
           <span className="truncate text-sm font-bold text-slate-900">
             {t("builder.edit", { title: pageMeta.title || slug })}
           </span>
-          {status && <span className="truncate text-xs text-green-600">{status}</span>}
-          {error && <span className="truncate text-xs text-red-500">{error}</span>}
-          {saving && <span className="text-xs text-slate-400">{t("builder.saving")}</span>}
+          {status && (
+            <span className="truncate text-xs text-green-600">{status}</span>
+          )}
+          {error && (
+            <span className="truncate text-xs text-red-500">{error}</span>
+          )}
+          {saving && (
+            <span className="text-xs text-slate-400">{t("builder.saving")}</span>
+          )}
         </div>
         <div className="flex items-center gap-2">
           <LocaleSwitcher className="text-[11px]" />
@@ -279,26 +383,15 @@ function BuilderInner() {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1">
-        <Puck
-          key={`${siteSlug}:${slug}`}
-          config={puckConfig}
-          data={data}
-          onChange={handleChange}
-          onPublish={(next) => {
-            dataRef.current = next;
-            void persist(next, false);
-          }}
-          plugins={[blocksPlugin(), fieldsPlugin(), outlinePlugin()]}
-          overrides={{
-            preview: ({ children }) => <PreviewFileDrop>{children}</PreviewFileDrop>,
-          }}
-          headerTitle={pageMeta.title || slug}
-          headerPath={publicPath}
-          height="100%"
-          iframe={{ enabled: false }}
-        />
-      </div>
+      <BuilderCanvas
+        siteSlug={siteSlug}
+        slug={slug}
+        data={data}
+        title={pageMeta.title || slug}
+        publicPath={publicPath}
+        onChange={handleChange}
+        onPublish={handlePublish}
+      />
     </div>
   );
 }

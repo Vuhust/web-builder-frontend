@@ -52,11 +52,17 @@ declare global {
 let readyPromise: Promise<Db> | null = null;
 let indexesReady = false;
 
+function readEnv(key: string): string {
+  // Key is dynamic so Next/Turbopack cannot inline an empty value at build time.
+  return String(process.env[key] ?? "").trim();
+}
+
 function mongoUri(): string {
-  const uri = process.env.MONGODB_URI || process.env.MONGO_URI || "";
+  const uri =
+    readEnv("MONGODB_URI") || readEnv("MONGO_URI") || readEnv("MONGODB_URL");
   if (!uri) {
     throw new Error(
-      "Missing MONGODB_URI. Create a free cluster at https://cloud.mongodb.com and set MONGODB_URI in .env.local / Vercel."
+      "Missing MONGODB_URI on this deployment. In Vercel: Settings → Environment Variables → add MONGODB_URI for Production (and Preview) → Redeploy (do not reuse old deployment)."
     );
   }
   return uri;
