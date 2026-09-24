@@ -11,14 +11,22 @@ import { Loading } from "@/components/common/Loading";
 import { Button } from "@/components/common/Button";
 import { puckConfig } from "@/puck/config";
 import { ArrowLeft, Pencil, ExternalLink } from "lucide-react";
+import { apiUrl } from "@/lib/apiBase";
 
 type PageData = {
   title: string;
   menuLabel: string;
   enabled: boolean;
+  isHome?: boolean;
   data: Data;
   updatedAt?: string;
   publicPath?: string;
+  homeSections?: {
+    slug: string;
+    title: string;
+    menuLabel: string;
+    data: Data;
+  }[];
 };
 
 function PreviewInner({ slug }: { slug: string }) {
@@ -31,7 +39,7 @@ function PreviewInner({ slug }: { slug: string }) {
   const { data: page, isLoading, isError } = useQuery({
     queryKey: ["admin-preview", siteSlug, slug],
     queryFn: async () => {
-      const res = await fetch(`/api/pages/${slug}?${siteQ}`);
+      const res = await fetch(apiUrl(`/api/pages/${slug}?${siteQ}`));
       const json = await res.json();
       if (!json.success) throw new Error(json.message || "Load failed");
       return json.data as PageData;
@@ -92,6 +100,15 @@ function PreviewInner({ slug }: { slug: string }) {
       <div className="mx-auto max-w-5xl px-2 py-6 sm:px-4">
         <div className="overflow-hidden rounded-2xl bg-white shadow-lg ring-1 ring-slate-200">
           <Render config={puckConfig} data={page.data} />
+          {(page.homeSections || []).map((section) => (
+            <section
+              key={section.slug}
+              id={section.slug}
+              className="scroll-mt-20 border-t border-dashed border-slate-200"
+            >
+              <Render config={puckConfig} data={section.data} />
+            </section>
+          ))}
         </div>
       </div>
     </div>

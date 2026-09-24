@@ -36,6 +36,10 @@ yarn-error.log*
 .env.*
 !.env.example
 
+# shopee browser crawl profile (cookies/session)
+.shopee-profile
+.shopee-chrome-profile
+
 # vercel
 .vercel
 

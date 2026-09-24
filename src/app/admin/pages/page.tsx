@@ -108,12 +108,15 @@ function AdminPagesInner() {
               {t("common.live")}
             </Button>
           </Link>
-          <a href={`/api/sites/${encodeURIComponent(siteSlug)}/export`}>
-            <Button variant="outline" className="inline-flex items-center gap-2">
-              <Download className="h-4 w-4" />
-              {t("sites.exportZip")}
-            </Button>
-          </a>
+          <Button
+            variant="outline"
+            className="inline-flex items-center gap-2"
+            disabled
+            title={t("common.exportSoon")}
+          >
+            <Download className="h-4 w-4" />
+            {t("sites.exportZip")}
+          </Button>
           <Button onClick={pages.openNew} className="inline-flex items-center gap-2">
             <Plus className="h-4 w-4" />
             {t("pages.add")}
@@ -128,7 +131,7 @@ function AdminPagesInner() {
           slug={pages.slug}
           menuLabel={pages.menuLabel}
           parentSlug={pages.parentSlug}
-          isSection={pages.isSection}
+          kind={pages.kind}
           template={pages.template}
           templates={pages.templates}
           parentOptions={pages.parentOptions}
@@ -138,7 +141,7 @@ function AdminPagesInner() {
           onSlugChange={pages.onSlugChange}
           onMenuLabelChange={pages.setMenuLabel}
           onParentSlugChange={pages.setParentSlug}
-          onSectionChange={pages.onSectionChange}
+          onKindChange={pages.onKindChange}
           onTemplateChange={pages.setTemplate}
           onSubmit={() => void pages.submit()}
           onCancel={pages.closeForm}

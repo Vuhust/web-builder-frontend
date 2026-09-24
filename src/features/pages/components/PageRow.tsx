@@ -51,7 +51,11 @@ export function PageRow({
   const t = useTranslations();
   const locale = useLocale();
   const dateLocale = locale === "vi" ? "vi-VN" : "en-US";
-  const section = Boolean(page.isSection || page.kind === "section");
+  const menuSection = Boolean(page.isSection || page.kind === "section");
+  const homeSection = Boolean(
+    page.isHomeSection || page.kind === "homeSection"
+  );
+  const section = menuSection;
   const marginLeft = Math.min(depth, 6) * 24;
 
   return (
@@ -70,7 +74,12 @@ export function PageRow({
                 {t("common.home")}
               </span>
             ) : null}
-            {section ? (
+            {homeSection ? (
+              <span className="rounded-full bg-teal-50 px-2 py-0.5 text-xs font-medium text-teal-800">
+                {t("common.homeSection")}
+              </span>
+            ) : null}
+            {menuSection ? (
               <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-800">
                 {t("common.menuSection")}
               </span>
@@ -108,7 +117,7 @@ export function PageRow({
               date: new Date(page.updatedAt).toLocaleString(dateLocale),
             })}
           </p>
-          {!section && onSetParent ? (
+          {!section && !homeSection && onSetParent ? (
             <div className="mt-2 flex items-center gap-2">
               <FolderTree className="h-3.5 w-3.5 text-slate-400" />
               <select
@@ -165,7 +174,7 @@ export function PageRow({
               {page.showInNav !== false ? t("common.hideMenu") : t("common.showMenu")}
             </Button>
           )}
-          {!section && onSetHome && !page.isHome && (
+          {!section && !homeSection && onSetHome && !page.isHome && (
             <Button
               variant="outline"
               size="sm"
@@ -199,22 +208,24 @@ export function PageRow({
               </Button>
             </Link>
           ) : null}
-          {!section ? (
+          {!section && !homeSection ? (
             <>
-              <a
-                href={`/api/pages/${page.slug}/export?site=${encodeURIComponent(siteSlug)}&format=json`}
+              <Button
+                variant="outline"
+                size="sm"
+                disabled
+                title={t("common.exportSoon")}
               >
-                <Button variant="outline" size="sm">
-                  {t("common.json")}
-                </Button>
-              </a>
-              <a
-                href={`/api/pages/${page.slug}/export?site=${encodeURIComponent(siteSlug)}&format=html`}
+                {t("common.json")}
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled
+                title={t("common.exportSoon")}
               >
-                <Button variant="outline" size="sm">
-                  {t("common.html")}
-                </Button>
-              </a>
+                {t("common.html")}
+              </Button>
             </>
           ) : null}
           {!section && (
@@ -229,7 +240,7 @@ export function PageRow({
               {t("common.clone")}
             </Button>
           )}
-          {page.slug !== "home" && (
+          {page.slug !== "home" && !page.isHome && (
             <Button
               variant="outline"
               size="sm"

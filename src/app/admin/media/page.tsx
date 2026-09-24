@@ -7,6 +7,7 @@ import { Button } from "@/components/common/Button";
 import { Loading } from "@/components/common/Loading";
 import { ArrowLeft, Trash2, Upload, ImageIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { apiFetch } from "@/lib/apiBase";
 
 type MediaItem = {
   name: string;
@@ -26,7 +27,7 @@ export default function AdminMediaPage() {
   const { data, isLoading } = useQuery({
     queryKey: ["media-uploads"],
     queryFn: async () => {
-      const res = await fetch("/api/upload");
+      const res = await apiFetch("/api/upload");
       const json = await res.json();
       if (!json.success) throw new Error(json.message || "Load failed");
       return json.data as MediaItem[];
@@ -37,7 +38,7 @@ export default function AdminMediaPage() {
     mutationFn: async (file: File) => {
       const body = new FormData();
       body.append("file", file);
-      const res = await fetch("/api/upload", { method: "POST", body });
+      const res = await apiFetch("/api/upload", { method: "POST", body });
       const json = await res.json();
       if (!json.success) throw new Error(json.message || "Upload failed");
       return json.data;
@@ -51,9 +52,12 @@ export default function AdminMediaPage() {
 
   const deleteMutation = useMutation({
     mutationFn: async (name: string) => {
-      const res = await fetch(`/api/upload?name=${encodeURIComponent(name)}`, {
-        method: "DELETE",
-      });
+      const res = await apiFetch(
+        `/api/upload?name=${encodeURIComponent(name)}`,
+        {
+          method: "DELETE",
+        }
+      );
       const json = await res.json();
       if (!json.success) throw new Error(json.message || "Delete failed");
     },
@@ -125,7 +129,7 @@ export default function AdminMediaPage() {
             <code className="rounded bg-slate-100 px-1">public/uploads</code>
           </p>
         </div>
-        <Link href="/admin/builder">
+        <Link href="/admin/pages">
           <Button variant="outline">{t("media.openBuilder")}</Button>
         </Link>
       </div>

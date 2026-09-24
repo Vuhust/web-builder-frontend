@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/apiBase";
 import type { PageItem, TemplateOpt } from "@/features/pages/types";
 
 async function assertOk(res: Response, fallback: string) {
@@ -15,7 +16,7 @@ export async function fetchPagesPayload(siteSlug: string): Promise<{
   pages: PageItem[];
   templates: TemplateOpt[];
 }> {
-  const res = await fetch(withSite("/api/pages", siteSlug));
+  const res = await apiFetch(withSite("/api/pages", siteSlug));
   const json = (await res.json()) as {
     success: boolean;
     message?: string;
@@ -34,9 +35,8 @@ export async function patchPage(
   slug: string,
   body: Record<string, unknown>
 ): Promise<void> {
-  const res = await fetch(withSite(`/api/pages/${slug}`, siteSlug), {
+  const res = await apiFetch(withSite(`/api/pages/${slug}`, siteSlug), {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
   await assertOk(res, "Update failed");
@@ -46,9 +46,8 @@ export async function reorderPages(
   siteSlug: string,
   order: string[]
 ): Promise<void> {
-  const res = await fetch(withSite("/api/pages", siteSlug), {
+  const res = await apiFetch(withSite("/api/pages", siteSlug), {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ order }),
   });
   await assertOk(res, "Reorder failed");
@@ -63,6 +62,7 @@ export type CreatePageInput = {
   showInNav: boolean;
   parentSlug: string | null;
   isSection: boolean;
+  isHomeSection?: boolean;
   template?: string;
 };
 
@@ -70,9 +70,8 @@ export async function createPage(
   siteSlug: string,
   input: CreatePageInput
 ): Promise<{ editPath?: string | null }> {
-  const res = await fetch(withSite("/api/pages", siteSlug), {
+  const res = await apiFetch(withSite("/api/pages", siteSlug), {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
   const json = (await res.json()) as {
@@ -85,7 +84,7 @@ export async function createPage(
 }
 
 export async function deletePage(siteSlug: string, slug: string): Promise<void> {
-  const res = await fetch(withSite(`/api/pages/${slug}`, siteSlug), {
+  const res = await apiFetch(withSite(`/api/pages/${slug}`, siteSlug), {
     method: "DELETE",
   });
   await assertOk(res, "Delete failed");
@@ -98,10 +97,15 @@ export type SiteItem = {
   pageCount: number;
   homePath: string;
   pagesAdminPath: string;
+  theme?: {
+    primary: string;
+    accent: string;
+    font: string;
+  };
 };
 
 export async function fetchSites(): Promise<SiteItem[]> {
-  const res = await fetch("/api/sites");
+  const res = await apiFetch("/api/sites");
   const json = (await res.json()) as {
     success: boolean;
     message?: string;
@@ -114,10 +118,10 @@ export async function fetchSites(): Promise<SiteItem[]> {
 export async function createSite(input: {
   slug: string;
   name: string;
+  templateSlug?: string;
 }): Promise<SiteItem> {
-  const res = await fetch("/api/sites", {
+  const res = await apiFetch("/api/sites", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
   });
   const json = (await res.json()) as {
@@ -131,12 +135,16 @@ export async function createSite(input: {
 
 export async function updateSite(
   slug: string,
-  name: string
+  patch: {
+    name?: string;
+    themePrimary?: string;
+    themeAccent?: string;
+    themeFont?: string;
+  }
 ): Promise<SiteItem> {
-  const res = await fetch(`/api/sites/${slug}`, {
+  const res = await apiFetch(`/api/sites/${slug}`, {
     method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name }),
+    body: JSON.stringify(patch),
   });
   const json = (await res.json()) as {
     success: boolean;
@@ -148,6 +156,6 @@ export async function updateSite(
 }
 
 export async function deleteSite(slug: string): Promise<void> {
-  const res = await fetch(`/api/sites/${slug}`, { method: "DELETE" });
+  const res = await apiFetch(`/api/sites/${slug}`, { method: "DELETE" });
   await assertOk(res, "Delete failed");
 }

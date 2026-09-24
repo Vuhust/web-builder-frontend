@@ -17,6 +17,15 @@ import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
 import { useLocale, useTranslations } from "next-intl";
 import { LocaleSwitcher } from "@/components/layout/LocaleSwitcher";
+import { apiFetch } from "@/lib/apiBase";
+import { SiteThemeScope } from "@/components/theme/SiteThemeScope";
+import { useSiteTheme } from "@/features/sites/useSiteTheme";
+import {
+  DEFAULT_SITE_THEME,
+  SITE_FONT_OPTIONS,
+  normalizeTheme,
+  type SiteTheme,
+} from "@/lib/siteTheme";
 
 type PagePayload = {
   title: string;
@@ -25,6 +34,11 @@ type PagePayload = {
   data: Data;
   updatedAt?: string;
   publicPath?: string;
+  theme?: {
+    primary: string;
+    accent: string;
+    font: string;
+  };
 };
 
 /** Idle time before autosave — avoid saving mid-edit. */
@@ -85,8 +99,8 @@ function BuilderInner() {
   const siteSlug = searchParams.get("site") || "default";
   const siteQ = `site=${encodeURIComponent(siteSlug)}`;
   const pagesHref = `/admin/pages?${siteQ}`;
-  const apiPage = `/api/pages/${slug}?${siteQ}`;
-  const exportBase = `/api/pages/${slug}/export?${siteQ}`;
+  const apiPagePath = `/api/pages/${slug}?${siteQ}`;
+  const { data: siteTheme } = useSiteTheme(siteSlug);
 
   const [pageMeta, setPageMeta] = useState<Omit<PagePayload, "data"> | null>(
     null
@@ -96,19 +110,20 @@ function BuilderInner() {
   const dataRef = useRef<Data | null>(null);
   const [menuLabel, setMenuLabel] = useState("");
   const [enabled, setEnabled] = useState(true);
+  const [pageTheme, setPageTheme] = useState<SiteTheme>(DEFAULT_SITE_THEME);
   const [status, setStatus] = useState("");
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [autoSave, setAutoSave] = useState(true);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const metaRef = useRef({ menuLabel, enabled });
+  const metaRef = useRef({ menuLabel, enabled, pageTheme });
   const autoSaveRef = useRef(autoSave);
   const persistInFlight = useRef(false);
   const needsResave = useRef(false);
 
   useEffect(() => {
-    metaRef.current = { menuLabel, enabled };
-  }, [menuLabel, enabled]);
+    metaRef.current = { menuLabel, enabled, pageTheme };
+  }, [menuLabel, enabled, pageTheme]);
 
   useEffect(() => {
     autoSaveRef.current = autoSave;
@@ -129,16 +144,19 @@ function BuilderInner() {
         setError("");
       }
       try {
-        const { menuLabel: label, enabled: isEnabled } = metaRef.current;
-        const res = await fetch(apiPage, {
+        const { menuLabel: label, enabled: isEnabled, pageTheme: theme } =
+          metaRef.current;
+        const res = await apiFetch(apiPagePath, {
           method: "PUT",
-          headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             data: nextData,
             menuLabel: label,
             enabled: isEnabled,
             title: (nextData.root as { props?: { title?: string } })?.props
               ?.title,
+            themePrimary: theme.primary,
+            themeAccent: theme.accent,
+            themeFont: theme.font,
           }),
         });
         const text = await res.text();
@@ -200,7 +218,7 @@ function BuilderInner() {
         }
       }
     },
-    [apiPage, t, dateLocale]
+    [apiPagePath, t, dateLocale]
   );
 
   const handleChange = useCallback(
@@ -249,7 +267,7 @@ function BuilderInner() {
     setPageMeta(null);
     setError("");
     setStatus("");
-    fetch(apiPage)
+    apiFetch(apiPagePath)
       .then(async (r) => {
         const text = await r.text();
         try {
@@ -272,14 +290,16 @@ function BuilderInner() {
           enabled: json.data.enabled,
           updatedAt: json.data.updatedAt,
           publicPath: json.data.publicPath,
+          theme: json.data.theme,
         });
         dataRef.current = json.data.data;
         setData(json.data.data);
         setMenuLabel(json.data.menuLabel);
         setEnabled(json.data.enabled);
+        setPageTheme(normalizeTheme(json.data.theme ?? siteTheme));
       })
       .catch((err: Error) => setError(err.message));
-  }, [slug, apiPage, t]);
+  }, [slug, apiPagePath, t, siteTheme]);
 
   useEffect(() => {
     return () => {
@@ -288,6 +308,14 @@ function BuilderInner() {
   }, []);
 
   const publicPath = pageMeta?.publicPath || `/w/${siteSlug}/p/${slug}`;
+
+  useEffect(() => {
+    if (!data || !pageMeta) return;
+    if (saveTimer.current) clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      if (dataRef.current) void persist(dataRef.current, true);
+    }, AUTO_SAVE_IDLE_MS);
+  }, [pageTheme, data, pageMeta, persist]);
 
   if (error && !data) {
     return (
@@ -306,7 +334,7 @@ function BuilderInner() {
   }
 
   return (
-    <div className="fixed inset-0 z-[100] flex flex-col bg-white">
+    <SiteThemeScope theme={pageTheme} className="fixed inset-0 z-[100] flex flex-col bg-white">
       <div className="flex h-12 shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-4">
         <div className="flex min-w-0 items-center gap-3">
           <Link
@@ -328,7 +356,42 @@ function BuilderInner() {
             <span className="text-xs text-slate-400">{t("builder.saving")}</span>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <label className="hidden items-center gap-1 text-[11px] text-slate-500 lg:flex">
+            {t("builder.pageTheme")}
+            <input
+              type="color"
+              value={pageTheme.primary}
+              onChange={(e) =>
+                setPageTheme((prev) => ({ ...prev, primary: e.target.value }))
+              }
+              className="h-7 w-8 cursor-pointer rounded border border-slate-200"
+              title={t("builder.themePrimary")}
+            />
+            <input
+              type="color"
+              value={pageTheme.accent}
+              onChange={(e) =>
+                setPageTheme((prev) => ({ ...prev, accent: e.target.value }))
+              }
+              className="h-7 w-8 cursor-pointer rounded border border-slate-200"
+              title={t("builder.themeAccent")}
+            />
+            <select
+              value={pageTheme.font}
+              onChange={(e) =>
+                setPageTheme((prev) => ({ ...prev, font: e.target.value }))
+              }
+              className="max-w-[120px] rounded border border-slate-200 px-1 py-1 text-[11px]"
+              title={t("builder.themeFont")}
+            >
+              {SITE_FONT_OPTIONS.map((f) => (
+                <option key={f.id} value={f.id}>
+                  {f.label}
+                </option>
+              ))}
+            </select>
+          </label>
           <LocaleSwitcher className="text-[11px]" />
           <Link
             href="/admin/media"
@@ -370,16 +433,18 @@ function BuilderInner() {
               {t("common.live")}
             </Button>
           </Link>
-          <a href={`${exportBase}&format=json`}>
-            <Button type="button" variant="outline" size="sm">
-              {t("common.json")}
-            </Button>
-          </a>
-          <a href={`${exportBase}&format=html`}>
-            <Button type="button" size="sm">
-              {t("common.html")}
-            </Button>
-          </a>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled
+            title={t("common.exportSoon")}
+          >
+            {t("common.json")}
+          </Button>
+          <Button type="button" size="sm" disabled title={t("common.exportSoon")}>
+            {t("common.html")}
+          </Button>
         </div>
       </div>
 
@@ -392,7 +457,7 @@ function BuilderInner() {
         onChange={handleChange}
         onPublish={handlePublish}
       />
-    </div>
+    </SiteThemeScope>
   );
 }
 

@@ -1,4 +1,4 @@
-import { SiteHeader } from "@/components/layout/SiteHeader";
+import { SiteLiveShell } from "@/components/theme/SiteLiveShell";
 
 export default async function SiteLiveLayout({
   children,
@@ -8,10 +8,5 @@ export default async function SiteLiveLayout({
   params: Promise<{ site: string }>;
 }) {
   const { site } = await params;
-  return (
-    <div className="min-h-screen bg-[#f8f9fa]">
-      <SiteHeader siteSlug={site} />
-      {children}
-    </div>
-  );
+  return <SiteLiveShell siteSlug={site}>{children}</SiteLiveShell>;
 }

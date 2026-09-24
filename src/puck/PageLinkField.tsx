@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
+import { apiUrl } from "@/lib/apiBase";
 
 type PageOpt = {
   slug: string;
@@ -53,7 +54,7 @@ export function PageLinkField({
               "default"
             : "default";
         const res = await fetch(
-          `/api/pages?site=${encodeURIComponent(site)}`
+          apiUrl(`/api/pages?site=${encodeURIComponent(site)}`)
         );
         const json = await res.json();
         if (!json.success || cancelled) return;

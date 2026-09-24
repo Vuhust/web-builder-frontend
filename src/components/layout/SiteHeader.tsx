@@ -5,14 +5,59 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { useState } from "react";
+import { apiUrl } from "@/lib/apiBase";
 
 type NavNode = {
   slug: string;
   menuLabel: string;
   publicPath: string | null;
   isSection: boolean;
+  isHomeSection?: boolean;
   children: NavNode[];
 };
+
+function NavLink({
+  href,
+  className,
+  children,
+}: {
+  href: string;
+  className: string;
+  children: React.ReactNode;
+}) {
+  const hashIdx = href.indexOf("#");
+  if (hashIdx >= 0) {
+    return (
+      <a
+        href={href}
+        className={className}
+        onClick={(e) => {
+          const path = href.slice(0, hashIdx) || "/";
+          const id = href.slice(hashIdx + 1);
+          if (
+            typeof window !== "undefined" &&
+            window.location.pathname.replace(/\/$/, "") ===
+              path.replace(/\/$/, "")
+          ) {
+            e.preventDefault();
+            const el = document.getElementById(id);
+            if (el) {
+              window.history.pushState(null, "", href);
+              el.scrollIntoView({ behavior: "smooth", block: "start" });
+            }
+          }
+        }}
+      >
+        {children}
+      </a>
+    );
+  }
+  return (
+    <Link href={href} className={className}>
+      {children}
+    </Link>
+  );
+}
 
 function NestedChildList({
   nodes,
@@ -34,13 +79,13 @@ function NestedChildList({
           child.children.length ? (
             <NavSubmenu key={child.slug} node={child} />
           ) : child.publicPath ? (
-            <Link
+            <NavLink
               key={child.slug}
               href={child.publicPath}
               className="block px-4 py-2 text-sm text-slate-600 hover:bg-pink-50 hover:text-pink-600"
             >
               {child.menuLabel}
-            </Link>
+            </NavLink>
           ) : (
             <span
               key={child.slug}
@@ -65,9 +110,9 @@ function NavSubmenu({ node }: { node: NavNode }) {
     >
       <div className="flex items-center justify-between gap-1 px-4 py-2 text-sm text-slate-600 hover:bg-pink-50 hover:text-pink-600">
         {node.publicPath ? (
-          <Link href={node.publicPath} className="min-w-0 flex-1 truncate">
+          <NavLink href={node.publicPath} className="min-w-0 flex-1 truncate">
             {node.menuLabel}
-          </Link>
+          </NavLink>
         ) : (
           <span className="min-w-0 flex-1 truncate">{node.menuLabel}</span>
         )}
@@ -87,13 +132,13 @@ function NavDropdown({ node }: { node: NavNode }) {
       onMouseLeave={() => setOpen(false)}
     >
       {node.publicPath ? (
-        <Link
+        <NavLink
           href={node.publicPath}
           className="inline-flex items-center gap-1 text-sm font-medium text-slate-700 hover:text-pink-600"
         >
           {node.menuLabel}
           <ChevronDown className="h-3.5 w-3.5 opacity-50" />
-        </Link>
+        </NavLink>
       ) : (
         <button
           type="button"
@@ -115,7 +160,7 @@ export function SiteHeader({ siteSlug }: { siteSlug: string }) {
     queryKey: ["pages-nav", siteSlug],
     queryFn: async () => {
       const res = await fetch(
-        `/api/pages?site=${encodeURIComponent(siteSlug)}`
+        apiUrl(`/api/pages?site=${encodeURIComponent(siteSlug)}`)
       );
       const json = await res.json();
       if (!json.success) return [] as NavNode[];
@@ -138,13 +183,13 @@ export function SiteHeader({ siteSlug }: { siteSlug: string }) {
             node.children.length ? (
               <NavDropdown key={node.slug} node={node} />
             ) : node.publicPath ? (
-              <Link
+              <NavLink
                 key={node.slug}
                 href={node.publicPath}
                 className="text-sm font-medium text-slate-700 hover:text-pink-600"
               >
                 {node.menuLabel}
-              </Link>
+              </NavLink>
             ) : (
               <span
                 key={node.slug}

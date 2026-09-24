@@ -8,6 +8,10 @@ import { imageUploadField } from "@/puck/ImageUploadField";
 import { CanvasMediaDrop } from "@/puck/CanvasMediaDrop";
 import { pageLinkField } from "@/puck/PageLinkField";
 import { sitesBlockComponents, type SitesBlockProps } from "@/puck/sitesBlocks";
+import {
+  customModuleComponents,
+  type CustomModuleProps,
+} from "@/puck/customModules";
 
 /** With contentEditable, Puck passes ReactNode in the editor preview. */
 type Editable = string | ReactNode;
@@ -84,7 +88,7 @@ type Props = {
     videoUrl: string;
     padding: string;
   };
-} & SitesBlockProps;
+} & SitesBlockProps & CustomModuleProps;
 
 export type PuckUserConfig = Config<Props>;
 
@@ -110,9 +114,36 @@ export const puckConfig: PuckUserConfig = {
       title: "Content",
       components: ["Hero", "Card", "Stats"],
     },
+    customModule: {
+      title: "Custom module",
+      components: [
+        "Banner",
+        "FeatureGrid",
+        "FeatureSplit",
+        "LogoCloud",
+        "Testimonials",
+        "Quote",
+        "Pricing",
+        "ProductCards",
+        "Steps",
+        "FAQ",
+        "Team",
+        "Gallery",
+        "Timeline",
+        "IconList",
+        "ProsCons",
+        "TrustBadges",
+        "ContactBlock",
+        "ContactForm",
+        "Newsletter",
+        "SocialLinks",
+        "FooterSimple",
+      ],
+    },
   },
   components: {
     ...sitesBlockComponents,
+    ...customModuleComponents,
     Hero: {
       label: "Hero",
       fields: {

@@ -1,4 +1,5 @@
-import { AdminNav } from "@/components/layout/AdminNav";
+import { AppNav } from "@/components/layout/AppNav";
+import { AdminAuthGate } from "@/features/auth/AdminAuthGate";
 
 export default function AdminLayout({
   children,
@@ -6,9 +7,9 @@ export default function AdminLayout({
   children: React.ReactNode;
 }) {
   return (
-    <>
-      <AdminNav />
+    <AdminAuthGate>
+      <AppNav />
       {children}
-    </>
+    </AdminAuthGate>
   );
 }

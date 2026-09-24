@@ -16,6 +16,7 @@ import type {
   ParentOption,
   TemplateOpt,
 } from "@/features/pages/types";
+import type { PageCreateKind } from "@/features/pages/components/PageCreateForm";
 import { slugify } from "@/features/pages/utils";
 
 export function useAdminPages(siteSlug: string) {
@@ -27,7 +28,7 @@ export function useAdminPages(siteSlug: string) {
   const [slug, setSlug] = useState("");
   const [menuLabel, setMenuLabel] = useState("");
   const [parentSlug, setParentSlug] = useState("");
-  const [isSection, setIsSection] = useState(false);
+  const [kind, setKind] = useState<PageCreateKind>("page");
   const [template, setTemplate] = useState("default");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -66,6 +67,14 @@ export function useAdminPages(siteSlug: string) {
           ? roots
           : childrenOf.get(parentKey) || [];
       for (const p of kids) {
+        if (
+          p.isSection ||
+          p.isHomeSection ||
+          p.kind === "section" ||
+          p.kind === "homeSection"
+        ) {
+          continue;
+        }
         const prefix = depth > 0 ? `${"↳ ".repeat(depth)}` : "";
         rows.push({
           slug: p.slug,
@@ -201,7 +210,7 @@ export function useAdminPages(siteSlug: string) {
     setSlug("");
     setMenuLabel("");
     setParentSlug("");
-    setIsSection(false);
+    setKind("page");
     setTemplate("default");
     setError("");
   };
@@ -213,7 +222,11 @@ export function useAdminPages(siteSlug: string) {
     setSlug(slugify(`${page.slug}-copy`));
     setMenuLabel(`${page.menuLabel} copy`);
     setParentSlug(page.parentSlug || "");
-    setIsSection(false);
+    setKind(
+      page.isHomeSection || page.kind === "homeSection"
+        ? "homeSection"
+        : "page"
+    );
     setTemplate("default");
     setError("");
   };
@@ -228,6 +241,8 @@ export function useAdminPages(siteSlug: string) {
     setBusy(true);
     setError("");
     try {
+      const isSection = kind === "menuSection";
+      const isHomeSection = kind === "homeSection";
       const data = await createPage(siteSlug, {
         slug,
         title: title || slug,
@@ -235,8 +250,9 @@ export function useAdminPages(siteSlug: string) {
         cloneFrom: cloneFrom || undefined,
         enabled: !isSection,
         showInNav: true,
-        parentSlug: isSection ? null : parentSlug || null,
+        parentSlug: isSection || isHomeSection ? null : parentSlug || null,
         isSection,
+        isHomeSection,
         template: cloneFrom || isSection ? undefined : template,
       });
       await invalidate();
@@ -274,9 +290,9 @@ export function useAdminPages(siteSlug: string) {
     setSlug(slugify(value));
   };
 
-  const onSectionChange = (checked: boolean) => {
-    setIsSection(checked);
-    if (checked) setParentSlug("");
+  const onKindChange = (next: PageCreateKind) => {
+    setKind(next);
+    if (next !== "page") setParentSlug("");
   };
 
   return {
@@ -289,7 +305,7 @@ export function useAdminPages(siteSlug: string) {
     slug,
     menuLabel,
     parentSlug,
-    isSection,
+    kind,
     template,
     templates,
     sitePages,
@@ -300,7 +316,7 @@ export function useAdminPages(siteSlug: string) {
     setTemplate,
     onTitleChange,
     onSlugChange,
-    onSectionChange,
+    onKindChange,
     openNew,
     openClone,
     closeForm,

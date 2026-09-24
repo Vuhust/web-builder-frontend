@@ -7,6 +7,7 @@ import { Button } from "@/components/common/Button";
 import { useLocale, useTranslations } from "next-intl";
 import { FileText, ImageIcon, Plus, ArrowRight, Globe } from "lucide-react";
 import { fetchSites } from "@/features/pages/api";
+import { apiUrl } from "@/lib/apiBase";
 
 type PageItem = {
   slug: string;
@@ -35,7 +36,7 @@ export default function AdminPage() {
     queryKey: ["pages-all", primarySite],
     queryFn: async () => {
       const res = await fetch(
-        `/api/pages?site=${encodeURIComponent(primarySite)}`
+        apiUrl(`/api/pages?site=${encodeURIComponent(primarySite)}`)
       );
       const json = await res.json();
       if (!json.success) throw new Error(json.message || "Load failed");

@@ -5,13 +5,15 @@ import { Button } from "@/components/common/Button";
 import { Input } from "@/components/common/Input";
 import type { ParentOption, TemplateOpt } from "@/features/pages/types";
 
+export type PageCreateKind = "page" | "homeSection" | "menuSection";
+
 type PageCreateFormProps = {
   cloneFrom: string | null;
   title: string;
   slug: string;
   menuLabel: string;
   parentSlug: string;
-  isSection: boolean;
+  kind: PageCreateKind;
   template: string;
   templates: TemplateOpt[];
   parentOptions: ParentOption[];
@@ -21,7 +23,7 @@ type PageCreateFormProps = {
   onSlugChange: (value: string) => void;
   onMenuLabelChange: (value: string) => void;
   onParentSlugChange: (value: string) => void;
-  onSectionChange: (checked: boolean) => void;
+  onKindChange: (kind: PageCreateKind) => void;
   onTemplateChange: (value: string) => void;
   onSubmit: () => void;
   onCancel: () => void;
@@ -33,7 +35,7 @@ export function PageCreateForm({
   slug,
   menuLabel,
   parentSlug,
-  isSection,
+  kind,
   template,
   templates,
   parentOptions,
@@ -43,7 +45,7 @@ export function PageCreateForm({
   onSlugChange,
   onMenuLabelChange,
   onParentSlugChange,
-  onSectionChange,
+  onKindChange,
   onTemplateChange,
   onSubmit,
   onCancel,
@@ -52,6 +54,8 @@ export function PageCreateForm({
   const formTitle = cloneFrom
     ? t("pages.formClone", { slug: cloneFrom })
     : t("pages.formNew");
+  const isMenuSection = kind === "menuSection";
+  const isHomeSection = kind === "homeSection";
 
   return (
     <div className="mt-8 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-slate-200">
@@ -74,12 +78,18 @@ export function PageCreateForm({
           <Input
             value={slug}
             onChange={(e) => onSlugChange(e.target.value)}
-            placeholder={t("pages.slugPlaceholder")}
+            placeholder={
+              isHomeSection
+                ? t("pages.homeSectionSlugPlaceholder")
+                : t("pages.slugPlaceholder")
+            }
           />
           <p className="mt-1 text-[11px] text-slate-400">
-            {isSection
+            {isMenuSection
               ? t("pages.sectionNoUrl")
-              : t("pages.livePath", { slug: slug || "..." })}
+              : isHomeSection
+                ? t("pages.homeSectionPath", { slug: slug || "..." })
+                : t("pages.livePath", { slug: slug || "..." })}
           </p>
         </div>
         <div>
@@ -93,18 +103,36 @@ export function PageCreateForm({
           />
         </div>
         {!cloneFrom && (
-          <div className="sm:col-span-2 flex flex-wrap items-center gap-4">
-            <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-              <input
-                type="checkbox"
-                checked={isSection}
-                onChange={(e) => onSectionChange(e.target.checked)}
-              />
-              {t("pages.sectionCheck")}
-            </label>
+          <div className="sm:col-span-2 space-y-2">
+            <p className="text-xs font-medium text-slate-600">{t("pages.fieldKind")}</p>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+              {(
+                [
+                  ["page", "pages.kindPage"],
+                  ["homeSection", "pages.kindHomeSection"],
+                  ["menuSection", "pages.kindMenuSection"],
+                ] as const
+              ).map(([value, labelKey]) => (
+                <label
+                  key={value}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm text-slate-700 has-[:checked]:border-slate-900 has-[:checked]:bg-slate-50"
+                >
+                  <input
+                    type="radio"
+                    name="page-kind"
+                    checked={kind === value}
+                    onChange={() => onKindChange(value)}
+                  />
+                  {t(labelKey)}
+                </label>
+              ))}
+            </div>
+            {isHomeSection ? (
+              <p className="text-[11px] text-slate-500">{t("pages.homeSectionHint")}</p>
+            ) : null}
           </div>
         )}
-        {!isSection && (
+        {kind === "page" && (
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600">
               {t("pages.fieldParent")}
@@ -123,7 +151,7 @@ export function PageCreateForm({
             </select>
           </div>
         )}
-        {!cloneFrom && !isSection && templates.length > 0 && (
+        {!cloneFrom && kind !== "menuSection" && templates.length > 0 && (
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600">
               {t("pages.fieldTemplate")}
@@ -151,9 +179,11 @@ export function PageCreateForm({
             ? t("pages.creating")
             : cloneFrom
               ? t("pages.cloneEdit")
-              : isSection
+              : isMenuSection
                 ? t("pages.createSection")
-                : t("pages.createEdit")}
+                : isHomeSection
+                  ? t("pages.createHomeSection")
+                  : t("pages.createEdit")}
         </Button>
         <Button variant="outline" onClick={onCancel} disabled={busy}>
           {t("common.cancel")}

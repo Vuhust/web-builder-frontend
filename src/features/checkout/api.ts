@@ -1,5 +1,6 @@
 import type { Address, Order } from "@/types";
 
+/** COD orders stay on Next.js local API (not Spring). */
 export async function createCodOrder(
   address: Omit<Address, "id">
 ): Promise<Order> {

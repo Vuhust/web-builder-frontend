@@ -7,12 +7,13 @@ export type PageItem = {
   sortOrder?: number;
   parentSlug?: string | null;
   isSection?: boolean;
+  isHomeSection?: boolean;
   isHome?: boolean;
   updatedAt: string;
   publicPath: string | null;
   editPath: string | null;
   previewPath: string | null;
-  kind?: "site" | "section";
+  kind?: "site" | "section" | "homeSection";
 };
 
 export type TemplateOpt = { id: string; label: string; description: string };

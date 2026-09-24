@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Loader2, Trash2, Upload } from "lucide-react";
+import { apiFetch } from "@/lib/apiBase";
 
 type ImageUploadFieldProps = {
   id?: string;
@@ -18,7 +19,7 @@ type ImageUploadFieldProps = {
 async function uploadFile(file: File): Promise<string> {
   const body = new FormData();
   body.append("file", file);
-  const res = await fetch("/api/upload", { method: "POST", body });
+  const res = await apiFetch("/api/upload", { method: "POST", body });
   const json = await res.json();
   if (!json.success) throw new Error(json.message || "Upload failed");
   return json.data.url as string;
